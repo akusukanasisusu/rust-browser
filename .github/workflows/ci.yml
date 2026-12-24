@@ -3,27 +3,82 @@ name: CI
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-  build:
-    name: Build & Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ windows-latest, ubuntu-latest ]
+  build-windows:
+    name: Build & Test (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Prepare Windows executable
+        shell: pwsh
+        run: Copy-Item target/release/ferrum-browser.exe ferrum-browser-windows-x86_64.exe
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ferrum-browser-windows-x86_64
+          path: ferrum-browser-windows-x86_64.exe
+
+  release:
+    name: Publish Windows Release (.exe)
+    needs: build-windows
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Windows executable artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ferrum-browser-windows-x86_64
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: Ferrum Browser v0.1.0
+          body: |
+            Download `ferrum-browser-windows-x86_64.exe` below to run **Ferrum Browser** on Windows 10/11 (requires WebView2 Runtime, built into Windows 10/11).
+          files: ferrum-browser-windows-x86_64.exe
+          make_latest: "true"
+
+  build-linux:
+    name: Build & Test (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install Linux system dependencies
-        if: runner.os == 'Linux'
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo apt-get install -y --no-install-recommends \
             libgtk-3-dev \
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
