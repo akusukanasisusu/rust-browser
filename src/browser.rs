@@ -40,6 +40,33 @@ pub fn normalize_input(raw: &str) -> String {
     format!("https://duckduckgo.com/?q={encoded}")
 }
 
+/// Returns true if the URL uses HTTPS.
+pub fn is_secure_url(url: &str) -> bool {
+    url.starts_with("https://")
+}
+
+/// Returns a short display label (first letter) for a tab or bookmark icon badge.
+pub fn icon_label_for_url(url: &str) -> String {
+    if url == HOME_URL || url.trim().is_empty() {
+        return "F".to_string();
+    }
+    let without_scheme = url
+        .trim()
+        .strip_prefix("https://")
+        .or_else(|| url.trim().strip_prefix("http://"))
+        .unwrap_or(url.trim());
+    let host = without_scheme
+        .split('/')
+        .next()
+        .unwrap_or(without_scheme)
+        .strip_prefix("www.")
+        .unwrap_or(without_scheme.split('/').next().unwrap_or(without_scheme));
+    host.chars()
+        .next()
+        .map(|c| c.to_ascii_uppercase().to_string())
+        .unwrap_or_else(|| "W".to_string())
+}
+
 fn percent_encode_query(input: &str) -> String {
     let mut out = String::with_capacity(input.len() * 2);
     for byte in input.bytes() {
@@ -126,7 +153,7 @@ pub struct Bookmark {
     pub url: String,
 }
 
-/// In-memory bookmark store initialized with useful defaults.
+/// In-memory bookmark store initialized with common everyday defaults.
 #[derive(Debug, Clone)]
 pub struct BookmarkStore {
     items: Vec<Bookmark>,
@@ -137,16 +164,20 @@ impl Default for BookmarkStore {
         Self {
             items: vec![
                 Bookmark {
-                    title: "Rust Lang".to_string(),
-                    url: "https://www.rust-lang.org/".to_string(),
+                    title: "Google".to_string(),
+                    url: "https://www.google.com/".to_string(),
                 },
                 Bookmark {
-                    title: "Docs.rs".to_string(),
-                    url: "https://docs.rs/".to_string(),
+                    title: "YouTube".to_string(),
+                    url: "https://www.youtube.com/".to_string(),
                 },
                 Bookmark {
                     title: "GitHub".to_string(),
                     url: "https://github.com/".to_string(),
+                },
+                Bookmark {
+                    title: "Wikipedia".to_string(),
+                    url: "https://en.wikipedia.org/".to_string(),
                 },
                 Bookmark {
                     title: "DuckDuckGo".to_string(),
@@ -195,16 +226,40 @@ fn canonical_url(url: &str) -> &str {
     url.trim().trim_end_matches('/')
 }
 
+/// Summary of an open browser tab sent to the toolbar tab strip.
+#[derive(Debug, Clone, Serialize)]
+pub struct TabInfo {
+    pub id: u64,
+    pub title: String,
+    pub url: String,
+    pub initial: String,
+    pub is_home: bool,
+    pub loading: bool,
+    pub active: bool,
+}
+
 /// Snapshot sent from Rust to the toolbar UI whenever browser state changes.
 #[derive(Debug, Clone, Serialize)]
 pub struct ToolbarState {
+    pub active_tab_id: u64,
     pub url: String,
     pub display_url: String,
+    pub is_secure: bool,
+    pub is_home: bool,
     pub can_go_back: bool,
     pub can_go_forward: bool,
     pub is_bookmarked: bool,
     pub loading: bool,
+    pub show_bookmarks_bar: bool,
+    pub menu_open: bool,
+    pub zoom_percent: u32,
+    pub tabs: Vec<TabInfo>,
     pub bookmarks: Vec<Bookmark>,
+}
+
+/// Computes the next zoom level clamped between 50% and 200%.
+pub fn clamp_zoom(factor: f64) -> f64 {
+    factor.clamp(0.5, 2.0)
 }
 
 #[cfg(test)]
@@ -273,8 +328,8 @@ mod tests {
     #[test]
     fn bookmark_toggle() {
         let mut store = BookmarkStore::default();
-        assert!(store.is_bookmarked("https://www.rust-lang.org"));
-        assert!(store.is_bookmarked("https://www.rust-lang.org/"));
+        assert!(store.is_bookmarked("https://www.google.com"));
+        assert!(store.is_bookmarked("https://www.google.com/"));
 
         assert!(store.toggle("Example", "https://example.com"));
         assert!(store.is_bookmarked("https://example.com/"));
@@ -284,5 +339,23 @@ mod tests {
 
         // Home page should not be bookmarked.
         assert!(!store.toggle("Home", HOME_URL));
+    }
+
+    #[test]
+    fn security_and_icon_labels() {
+        assert!(is_secure_url("https://example.com"));
+        assert!(!is_secure_url("http://example.com"));
+        assert!(!is_secure_url(HOME_URL));
+
+        assert_eq!(icon_label_for_url(HOME_URL), "F");
+        assert_eq!(icon_label_for_url("https://www.github.com/rust-lang"), "G");
+        assert_eq!(icon_label_for_url("http://example.com"), "E");
+    }
+
+    #[test]
+    fn zoom_clamping() {
+        assert_eq!(clamp_zoom(0.2), 0.5);
+        assert_eq!(clamp_zoom(1.0), 1.0);
+        assert_eq!(clamp_zoom(3.5), 2.0);
     }
 }
