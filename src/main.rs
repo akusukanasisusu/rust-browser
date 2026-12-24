@@ -1,11 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod browser;
+mod pages;
 mod ui;
 
 use browser::{
-    clamp_zoom, icon_label_for_url, is_secure_url, normalize_input, BookmarkStore, History,
-    TabInfo, ToolbarState, HOME_URL,
+    clamp_zoom, data_dir, downloads_dir, icon_label_for_url, internal_page_title, is_internal_url,
+    is_secure_url, load_json, normalize_input_with_engine, save_json, BookmarkStore,
+    BrowserSettings, DownloadStore, History, HistoryLog, InternalPageState, SearchEngine,
+    ShortcutStore, TabInfo, ThemeMode, ToolbarState, BOOKMARKS_URL, DOWNLOADS_URL, HISTORY_URL,
+    HOME_URL, SETTINGS_URL,
 };
 use serde::Deserialize;
 use tao::{
@@ -14,15 +18,15 @@ use tao::{
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
     window::{Window, WindowBuilder},
 };
-use ui::{toolbar_height, HOME_PAGE_HTML, TOOLBAR_HTML};
+use ui::{toolbar_height, TOOLBAR_HTML};
 use wry::{
     dpi::{LogicalPosition, LogicalSize as WryLogicalSize},
-    PageLoadEvent, Rect, WebView, WebViewBuilder,
+    PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder,
 };
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-enum IpcCommand {
+enum ToolbarCommand {
     Ready,
     Navigate { url: String },
     Back,
@@ -33,8 +37,13 @@ enum IpcCommand {
     ToggleBookmark,
     ToggleBookmarksBar,
     ToggleMenu,
+    SetTheme { theme: ThemeMode },
     NewTab,
+    DuplicateTab,
+    ReopenClosedTab,
+    CloseOtherTabs,
     SelectTab { id: u64 },
+    SelectTabIndex { index: usize },
     CloseTab { id: u64 },
     CloseActiveTab,
     NextTab,
@@ -45,12 +54,40 @@ enum IpcCommand {
     OpenDevtools,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum PageCommand {
+    PageReady,
+    PageNavigate { url: String },
+    AddBookmark { title: String, url: String, folder: String },
+    UpdateBookmark { id: u64, title: String, url: String, folder: String },
+    DeleteBookmark { id: u64 },
+    MoveBookmark { id: u64, delta: i32 },
+    AddFolder { name: String },
+    DeleteFolder { name: String },
+    ImportBookmarks { json: String },
+    ResetBookmarks,
+    AddShortcut { title: String, url: String },
+    DeleteShortcut { id: u64 },
+    DeleteHistory { id: u64 },
+    ClearHistory,
+    ClearDownloads,
+    UpdateSettings {
+        theme: ThemeMode,
+        search_engine: SearchEngine,
+        show_bookmarks_bar: bool,
+    },
+}
+
 #[derive(Debug)]
 enum BrowserEvent {
-    Ipc(IpcCommand),
+    Toolbar(ToolbarCommand),
+    Page(u64, PageCommand),
     PageStarted(u64, String),
     PageFinished(u64, String),
     TitleChanged(u64, String),
+    DownloadStarted(String, String),
+    DownloadFinished(String, Option<String>, bool),
 }
 
 struct TabEntry {
@@ -78,16 +115,33 @@ fn content_rect(width: f64, total_height: f64, top_offset: f64) -> Rect {
 }
 
 fn load_target(webview: &WebView, url: &str) {
-    if url == HOME_URL {
-        let _ = webview.load_html(HOME_PAGE_HTML);
-    } else {
-        let _ = webview.load_url(url);
+    match url {
+        HOME_URL => {
+            let _ = webview.load_html(&pages::home_page_html());
+        }
+        BOOKMARKS_URL => {
+            let _ = webview.load_html(&pages::bookmarks_page_html());
+        }
+        HISTORY_URL => {
+            let _ = webview.load_html(&pages::history_page_html());
+        }
+        DOWNLOADS_URL => {
+            let _ = webview.load_html(&pages::downloads_page_html());
+        }
+        SETTINGS_URL => {
+            let _ = webview.load_html(&pages::settings_page_html());
+        }
+        _ => {
+            let _ = webview.load_url(url);
+        }
     }
 }
 
 fn create_tab(
     id: u64,
+    initial_url: &str,
     window: &Window,
+    web_context: &mut WebContext,
     proxy: &EventLoopProxy<BrowserEvent>,
     width: f64,
     height: f64,
@@ -95,11 +149,19 @@ fn create_tab(
 ) -> wry::Result<TabEntry> {
     let load_proxy = proxy.clone();
     let title_proxy = proxy.clone();
-    let webview = WebViewBuilder::new()
-        .with_html(HOME_PAGE_HTML)
+    let ipc_proxy = proxy.clone();
+    let dl_start_proxy = proxy.clone();
+    let dl_done_proxy = proxy.clone();
+
+    let mut builder = WebViewBuilder::new_with_web_context(web_context)
         .with_bounds(content_rect(width, height, top_offset))
         .with_devtools(true)
         .with_hotkeys_zoom(true)
+        .with_ipc_handler(move |request| {
+            if let Ok(cmd) = serde_json::from_str::<PageCommand>(request.body()) {
+                let _ = ipc_proxy.send_event(BrowserEvent::Page(id, cmd));
+            }
+        })
         .with_on_page_load_handler(move |event, url| {
             if url.starts_with("http://") || url.starts_with("https://") {
                 match event {
@@ -115,13 +177,38 @@ fn create_tab(
         .with_document_title_changed_handler(move |title| {
             let _ = title_proxy.send_event(BrowserEvent::TitleChanged(id, title));
         })
-        .build_as_child(window)?;
+        .with_download_started_handler(move |url, path| {
+            if path.as_os_str().is_empty() {
+                *path = downloads_dir().join("download");
+            }
+            let p = path.to_string_lossy().to_string();
+            let _ = dl_start_proxy.send_event(BrowserEvent::DownloadStarted(url, p));
+            true
+        })
+        .with_download_completed_handler(move |url, path, success| {
+            let p = path.map(|pb| pb.to_string_lossy().to_string());
+            let _ = dl_done_proxy.send_event(BrowserEvent::DownloadFinished(url, p, success));
+        });
+
+    builder = match initial_url {
+        HOME_URL => builder.with_html(pages::home_page_html()),
+        BOOKMARKS_URL => builder.with_html(pages::bookmarks_page_html()),
+        HISTORY_URL => builder.with_html(pages::history_page_html()),
+        DOWNLOADS_URL => builder.with_html(pages::downloads_page_html()),
+        SETTINGS_URL => builder.with_html(pages::settings_page_html()),
+        other => builder.with_url(other),
+    };
+
+    let webview = builder.build_as_child(window)?;
+    let initial_title = internal_page_title(initial_url)
+        .unwrap_or("New Tab")
+        .to_string();
 
     Ok(TabEntry {
         id,
-        history: History::new(HOME_URL),
-        title: String::from("New Tab"),
-        loading: false,
+        history: History::new(initial_url),
+        title: initial_title,
+        loading: !is_internal_url(initial_url),
         ignore_next_load_event: false,
         zoom: 1.0,
         webview,
@@ -129,7 +216,6 @@ fn create_tab(
 }
 
 fn layout_views(
-    window: &Window,
     toolbar: &WebView,
     tabs: &[TabEntry],
     active_tab_id: u64,
@@ -143,7 +229,6 @@ fn layout_views(
         let _ = tab.webview.set_bounds(rect);
         let _ = tab.webview.set_visible(tab.id == active_tab_id);
     }
-    let _ = window;
 }
 
 fn update_window_title(window: &Window, title: &str) {
@@ -155,13 +240,20 @@ fn update_window_title(window: &Window, title: &str) {
     }
 }
 
+fn current_logical_size(window: &Window) -> (f64, f64) {
+    let size = window.inner_size().to_logical::<f64>(window.scale_factor());
+    (size.width.max(1.0), size.height.max(1.0))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn push_toolbar_state(
     toolbar: &WebView,
     tabs: &[TabEntry],
     active_tab_id: u64,
     bookmarks: &BookmarkStore,
-    show_bookmarks_bar: bool,
+    settings: &BrowserSettings,
     menu_open: bool,
+    closed_tabs: &[String],
 ) {
     let Some(active) = tabs.iter().find(|t| t.id == active_tab_id) else {
         return;
@@ -169,6 +261,7 @@ fn push_toolbar_state(
 
     let current = active.history.current().to_string();
     let is_home = current == HOME_URL;
+    let internal = is_internal_url(&current);
     let display_url = if is_home {
         String::new()
     } else {
@@ -180,8 +273,9 @@ fn push_toolbar_state(
         .map(|t| {
             let url = t.history.current().to_string();
             let home = url == HOME_URL;
+            let t_internal = is_internal_url(&url);
             let title = if t.title.trim().is_empty() {
-                String::from("New Tab")
+                internal_page_title(&url).unwrap_or("New Tab").to_string()
             } else {
                 t.title.clone()
             };
@@ -191,6 +285,7 @@ fn push_toolbar_state(
                 initial: icon_label_for_url(&url),
                 url,
                 is_home: home,
+                is_internal: t_internal,
                 loading: t.loading,
                 active: t.id == active_tab_id,
             }
@@ -202,16 +297,21 @@ fn push_toolbar_state(
         is_bookmarked: bookmarks.is_bookmarked(&current),
         is_secure: is_secure_url(&current),
         is_home,
+        is_internal: internal,
         url: current,
         display_url,
         can_go_back: active.history.can_go_back(),
         can_go_forward: active.history.can_go_forward(),
         loading: active.loading,
-        show_bookmarks_bar,
+        show_bookmarks_bar: settings.show_bookmarks_bar,
         menu_open,
+        theme: settings.theme,
+        search_engine_name: settings.search_engine.name().to_string(),
         zoom_percent: (active.zoom * 100.0).round() as u32,
+        can_reopen_tab: !closed_tabs.is_empty(),
         tabs: tab_infos,
-        bookmarks: bookmarks.list().to_vec(),
+        bar_bookmarks: bookmarks.bar_items(),
+        folders: bookmarks.folders().to_vec(),
     };
 
     if let Ok(json) = serde_json::to_string(&state) {
@@ -220,20 +320,78 @@ fn push_toolbar_state(
     }
 }
 
-fn current_logical_size(window: &Window) -> (f64, f64) {
-    let size = window.inner_size().to_logical::<f64>(window.scale_factor());
-    (size.width.max(1.0), size.height.max(1.0))
+fn push_internal_state_to_tab(
+    tab: &TabEntry,
+    settings: &BrowserSettings,
+    bookmarks: &BookmarkStore,
+    shortcuts: &ShortcutStore,
+    history_log: &HistoryLog,
+    downloads: &DownloadStore,
+) {
+    if !is_internal_url(tab.history.current()) {
+        return;
+    }
+    let state = InternalPageState {
+        settings: settings.clone(),
+        bookmarks: bookmarks.list().to_vec(),
+        folders: bookmarks.folders().to_vec(),
+        shortcuts: shortcuts.items.clone(),
+        history: history_log.entries.clone(),
+        downloads: downloads.items.clone(),
+    };
+    if let Ok(json) = serde_json::to_string(&state) {
+        let script = format!("window.__updatePageState && window.__updatePageState({json});");
+        let _ = tab.webview.evaluate_script(&script);
+    }
+}
+
+fn push_internal_state_all(
+    tabs: &[TabEntry],
+    settings: &BrowserSettings,
+    bookmarks: &BookmarkStore,
+    shortcuts: &ShortcutStore,
+    history_log: &HistoryLog,
+    downloads: &DownloadStore,
+) {
+    for tab in tabs {
+        push_internal_state_to_tab(tab, settings, bookmarks, shortcuts, history_log, downloads);
+    }
+}
+
+fn navigate_active_tab(
+    tab: &mut TabEntry,
+    raw: &str,
+    settings: &BrowserSettings,
+    window: &Window,
+) {
+    let target = normalize_input_with_engine(raw, settings.search_engine);
+    tab.history.push(target.clone());
+    let internal = is_internal_url(&target);
+    tab.loading = !internal;
+    tab.ignore_next_load_event = !internal;
+    load_target(&tab.webview, &target);
+    if let Some(title) = internal_page_title(&target) {
+        tab.title = title.to_string();
+        update_window_title(window, &tab.title);
+    }
 }
 
 fn main() -> wry::Result<()> {
     let event_loop = EventLoopBuilder::<BrowserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
+    let mut settings: BrowserSettings = load_json("settings.json");
+    let mut bookmarks: BookmarkStore = load_json("bookmarks.json");
+    bookmarks.ensure_ids();
+    let mut shortcuts: ShortcutStore = load_json("shortcuts.json");
+    let mut history_log: HistoryLog = load_json("history.json");
+    let mut downloads = DownloadStore::default();
+    let mut closed_tabs: Vec<String> = Vec::new();
+    let mut menu_open = false;
+
     let initial_width = 1280.0;
     let initial_height = 820.0;
-    let mut show_bookmarks_bar = true;
-    let mut menu_open = false;
-    let initial_toolbar_height = toolbar_height(show_bookmarks_bar, menu_open);
+    let initial_toolbar_height = toolbar_height(settings.show_bookmarks_bar, menu_open);
 
     let window = WindowBuilder::new()
         .with_title("Ferrum Browser")
@@ -242,13 +400,15 @@ fn main() -> wry::Result<()> {
         .build(&event_loop)
         .expect("failed to create application window");
 
+    let mut web_context = WebContext::new(Some(data_dir().join("webview_profile")));
+
     let ipc_proxy = proxy.clone();
     let toolbar = WebViewBuilder::new()
         .with_html(TOOLBAR_HTML)
         .with_bounds(toolbar_rect(initial_width, initial_toolbar_height))
         .with_ipc_handler(move |request| {
-            if let Ok(cmd) = serde_json::from_str::<IpcCommand>(request.body()) {
-                let _ = ipc_proxy.send_event(BrowserEvent::Ipc(cmd));
+            if let Ok(cmd) = serde_json::from_str::<ToolbarCommand>(request.body()) {
+                let _ = ipc_proxy.send_event(BrowserEvent::Toolbar(cmd));
             }
         })
         .build_as_child(&window)?;
@@ -256,7 +416,9 @@ fn main() -> wry::Result<()> {
     let mut next_tab_id: u64 = 1;
     let first_tab = create_tab(
         next_tab_id,
+        HOME_URL,
         &window,
+        &mut web_context,
         &proxy,
         initial_width,
         initial_height,
@@ -264,9 +426,7 @@ fn main() -> wry::Result<()> {
     )?;
     let mut active_tab_id = first_tab.id;
     next_tab_id += 1;
-
     let mut tabs = vec![first_tab];
-    let mut bookmarks = BookmarkStore::default();
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -283,399 +443,371 @@ fn main() -> wry::Result<()> {
                 ..
             } => {
                 let logical = physical_size.to_logical::<f64>(window.scale_factor());
-                let top = toolbar_height(show_bookmarks_bar, menu_open);
-                layout_views(
-                    &window,
-                    &toolbar,
-                    &tabs,
-                    active_tab_id,
-                    top,
-                    logical.width,
-                    logical.height,
-                );
+                let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                layout_views(&toolbar, &tabs, active_tab_id, top, logical.width, logical.height);
             }
             Event::WindowEvent {
                 event: WindowEvent::ScaleFactorChanged { new_inner_size, .. },
                 ..
             } => {
                 let logical = new_inner_size.to_logical::<f64>(window.scale_factor());
-                let top = toolbar_height(show_bookmarks_bar, menu_open);
-                layout_views(
-                    &window,
-                    &toolbar,
-                    &tabs,
-                    active_tab_id,
-                    top,
-                    logical.width,
-                    logical.height,
-                );
+                let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                layout_views(&toolbar, &tabs, active_tab_id, top, logical.width, logical.height);
             }
             Event::UserEvent(browser_event) => match browser_event {
-                BrowserEvent::Ipc(cmd) => match cmd {
-                    IpcCommand::Ready => {
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::Navigate { url } => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            let target = normalize_input(&url);
-                            tab.history.push(target.clone());
-                            tab.loading = target != HOME_URL;
-                            tab.ignore_next_load_event = true;
-                            load_target(&tab.webview, &target);
-                            if target == HOME_URL {
-                                tab.title = String::from("New Tab");
-                                update_window_title(&window, &tab.title);
+                BrowserEvent::Toolbar(cmd) => {
+                    match cmd {
+                        ToolbarCommand::Ready => {}
+                        ToolbarCommand::Navigate { url } => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                navigate_active_tab(tab, &url, &settings, &window);
                             }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::Back => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            if let Some(target) = tab.history.go_back().map(str::to_string) {
-                                tab.loading = target != HOME_URL;
-                                tab.ignore_next_load_event = true;
-                                load_target(&tab.webview, &target);
-                                if target == HOME_URL {
-                                    tab.title = String::from("New Tab");
-                                    update_window_title(&window, &tab.title);
+                        ToolbarCommand::Back => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                if let Some(target) = tab.history.go_back().map(str::to_string) {
+                                    let internal = is_internal_url(&target);
+                                    tab.loading = !internal;
+                                    tab.ignore_next_load_event = !internal;
+                                    load_target(&tab.webview, &target);
+                                    if let Some(title) = internal_page_title(&target) {
+                                        tab.title = title.to_string();
+                                        update_window_title(&window, &tab.title);
+                                    }
                                 }
                             }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::Forward => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            if let Some(target) = tab.history.go_forward().map(str::to_string) {
-                                tab.loading = target != HOME_URL;
-                                tab.ignore_next_load_event = true;
-                                load_target(&tab.webview, &target);
-                                if target == HOME_URL {
-                                    tab.title = String::from("New Tab");
-                                    update_window_title(&window, &tab.title);
+                        ToolbarCommand::Forward => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                if let Some(target) = tab.history.go_forward().map(str::to_string) {
+                                    let internal = is_internal_url(&target);
+                                    tab.loading = !internal;
+                                    tab.ignore_next_load_event = !internal;
+                                    load_target(&tab.webview, &target);
+                                    if let Some(title) = internal_page_title(&target) {
+                                        tab.title = title.to_string();
+                                        update_window_title(&window, &tab.title);
+                                    }
                                 }
                             }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::Reload => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            let target = tab.history.current().to_string();
-                            tab.loading = target != HOME_URL;
-                            tab.ignore_next_load_event = true;
-                            load_target(&tab.webview, &target);
+                        ToolbarCommand::Reload => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                let target = tab.history.current().to_string();
+                                let internal = is_internal_url(&target);
+                                tab.loading = !internal;
+                                tab.ignore_next_load_event = !internal;
+                                load_target(&tab.webview, &target);
+                            }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::Stop => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            let _ = tab.webview.evaluate_script("window.stop();");
-                            tab.loading = false;
+                        ToolbarCommand::Stop => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                let _ = tab.webview.evaluate_script("window.stop();");
+                                tab.loading = false;
+                            }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::Home => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            tab.history.push(HOME_URL);
-                            tab.loading = false;
-                            tab.ignore_next_load_event = true;
-                            load_target(&tab.webview, HOME_URL);
-                            tab.title = String::from("New Tab");
-                            update_window_title(&window, &tab.title);
+                        ToolbarCommand::Home => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                let home = settings.home_url.clone();
+                                navigate_active_tab(tab, &home, &settings, &window);
+                            }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::ToggleBookmark => {
-                        if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
-                            bookmarks.toggle(&tab.title, tab.history.current());
-                        }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::ToggleBookmarksBar => {
-                        show_bookmarks_bar = !show_bookmarks_bar;
-                        let (w, h) = current_logical_size(&window);
-                        let top = toolbar_height(show_bookmarks_bar, menu_open);
-                        layout_views(&window, &toolbar, &tabs, active_tab_id, top, w, h);
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::ToggleMenu => {
-                        menu_open = !menu_open;
-                        let (w, h) = current_logical_size(&window);
-                        let top = toolbar_height(show_bookmarks_bar, menu_open);
-                        layout_views(&window, &toolbar, &tabs, active_tab_id, top, w, h);
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::NewTab => {
-                        let (w, h) = current_logical_size(&window);
-                        let top = toolbar_height(show_bookmarks_bar, menu_open);
-                        let new_id = next_tab_id;
-                        if let Ok(tab) = create_tab(new_id, &window, &proxy, w, h, top) {
-                            next_tab_id += 1;
-                            tabs.push(tab);
-                            active_tab_id = new_id;
-                            layout_views(&window, &toolbar, &tabs, active_tab_id, top, w, h);
-                            update_window_title(&window, "New Tab");
-                        }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::SelectTab { id } => {
-                        if tabs.iter().any(|t| t.id == id) {
-                            active_tab_id = id;
-                            let (w, h) = current_logical_size(&window);
-                            let top = toolbar_height(show_bookmarks_bar, menu_open);
-                            layout_views(&window, &toolbar, &tabs, active_tab_id, top, w, h);
+                        ToolbarCommand::ToggleBookmark => {
                             if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
-                                update_window_title(&window, &tab.title);
+                                bookmarks.toggle(&tab.title, tab.history.current());
+                                save_json("bookmarks.json", &bookmarks);
+                                push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                             }
-                            push_toolbar_state(
-                                &toolbar,
-                                &tabs,
-                                active_tab_id,
-                                &bookmarks,
-                                show_bookmarks_bar,
-                                menu_open,
-                            );
                         }
-                    }
-                    IpcCommand::CloseTab { id } => {
-                        close_tab(
-                            id,
-                            &mut tabs,
-                            &mut active_tab_id,
-                            &window,
-                            &toolbar,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::CloseActiveTab => {
-                        close_tab(
-                            active_tab_id,
-                            &mut tabs,
-                            &mut active_tab_id,
-                            &window,
-                            &toolbar,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::NextTab | IpcCommand::PrevTab => {
-                        if tabs.len() > 1 {
-                            if let Some(idx) = tabs.iter().position(|t| t.id == active_tab_id) {
-                                let next_idx = if matches!(cmd, IpcCommand::NextTab) {
-                                    (idx + 1) % tabs.len()
-                                } else {
-                                    (idx + tabs.len() - 1) % tabs.len()
-                                };
-                                active_tab_id = tabs[next_idx].id;
+                        ToolbarCommand::ToggleBookmarksBar => {
+                            settings.show_bookmarks_bar = !settings.show_bookmarks_bar;
+                            save_json("settings.json", &settings);
+                            let (w, h) = current_logical_size(&window);
+                            let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                            layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        ToolbarCommand::ToggleMenu => {
+                            menu_open = !menu_open;
+                            let (w, h) = current_logical_size(&window);
+                            let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                            layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                        }
+                        ToolbarCommand::SetTheme { theme } => {
+                            settings.theme = theme;
+                            save_json("settings.json", &settings);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        ToolbarCommand::NewTab => {
+                            let (w, h) = current_logical_size(&window);
+                            let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                            let new_id = next_tab_id;
+                            if let Ok(tab) = create_tab(new_id, HOME_URL, &window, &mut web_context, &proxy, w, h, top) {
+                                next_tab_id += 1;
+                                tabs.push(tab);
+                                active_tab_id = new_id;
+                                layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                                update_window_title(&window, "New Tab");
+                            }
+                        }
+                        ToolbarCommand::DuplicateTab => {
+                            let url = tabs
+                                .iter()
+                                .find(|t| t.id == active_tab_id)
+                                .map(|t| t.history.current().to_string())
+                                .unwrap_or_else(|| HOME_URL.to_string());
+                            let (w, h) = current_logical_size(&window);
+                            let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                            let new_id = next_tab_id;
+                            if let Ok(tab) = create_tab(new_id, &url, &window, &mut web_context, &proxy, w, h, top) {
+                                next_tab_id += 1;
+                                tabs.push(tab);
+                                active_tab_id = new_id;
+                                layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                            }
+                        }
+                        ToolbarCommand::ReopenClosedTab => {
+                            if let Some(url) = closed_tabs.pop() {
                                 let (w, h) = current_logical_size(&window);
-                                let top = toolbar_height(show_bookmarks_bar, menu_open);
-                                layout_views(&window, &toolbar, &tabs, active_tab_id, top, w, h);
-                                update_window_title(&window, &tabs[next_idx].title);
+                                let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                                let new_id = next_tab_id;
+                                if let Ok(tab) = create_tab(new_id, &url, &window, &mut web_context, &proxy, w, h, top) {
+                                    next_tab_id += 1;
+                                    tabs.push(tab);
+                                    active_tab_id = new_id;
+                                    layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                                }
                             }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::ZoomIn => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            tab.zoom = clamp_zoom(((tab.zoom + 0.1) * 10.0).round() / 10.0);
-                            let _ = tab.webview.zoom(tab.zoom);
+                        ToolbarCommand::CloseOtherTabs => {
+                            for t in tabs.iter() {
+                                if t.id != active_tab_id {
+                                    closed_tabs.push(t.history.current().to_string());
+                                }
+                            }
+                            tabs.retain(|t| t.id == active_tab_id);
+                            let (w, h) = current_logical_size(&window);
+                            let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                            layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::ZoomOut => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            tab.zoom = clamp_zoom(((tab.zoom - 0.1) * 10.0).round() / 10.0);
-                            let _ = tab.webview.zoom(tab.zoom);
+                        ToolbarCommand::SelectTab { id } => {
+                            if tabs.iter().any(|t| t.id == id) {
+                                active_tab_id = id;
+                                let (w, h) = current_logical_size(&window);
+                                let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                                layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                                if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
+                                    update_window_title(&window, &tab.title);
+                                }
+                            }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::ZoomReset => {
-                        if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
-                            tab.zoom = 1.0;
-                            let _ = tab.webview.zoom(1.0);
+                        ToolbarCommand::SelectTabIndex { index } => {
+                            if !tabs.is_empty() && index >= 1 {
+                                let target_idx = if index == 9 {
+                                    tabs.len() - 1
+                                } else {
+                                    (index - 1).min(tabs.len() - 1)
+                                };
+                                active_tab_id = tabs[target_idx].id;
+                                let (w, h) = current_logical_size(&window);
+                                let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                                layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                                update_window_title(&window, &tabs[target_idx].title);
+                            }
                         }
-                        push_toolbar_state(
-                            &toolbar,
-                            &tabs,
-                            active_tab_id,
-                            &bookmarks,
-                            show_bookmarks_bar,
-                            menu_open,
-                        );
-                    }
-                    IpcCommand::OpenDevtools => {
-                        if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
-                            tab.webview.open_devtools();
+                        ToolbarCommand::CloseTab { id } => {
+                            close_tab(id, &mut tabs, &mut active_tab_id, &mut closed_tabs, &window, &toolbar, settings.show_bookmarks_bar, menu_open);
+                        }
+                        ToolbarCommand::CloseActiveTab => {
+                            close_tab(active_tab_id, &mut tabs, &mut active_tab_id, &mut closed_tabs, &window, &toolbar, settings.show_bookmarks_bar, menu_open);
+                        }
+                        ToolbarCommand::NextTab | ToolbarCommand::PrevTab => {
+                            if tabs.len() > 1 {
+                                if let Some(idx) = tabs.iter().position(|t| t.id == active_tab_id) {
+                                    let next_idx = if matches!(cmd, ToolbarCommand::NextTab) {
+                                        (idx + 1) % tabs.len()
+                                    } else {
+                                        (idx + tabs.len() - 1) % tabs.len()
+                                    };
+                                    active_tab_id = tabs[next_idx].id;
+                                    let (w, h) = current_logical_size(&window);
+                                    let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                                    layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                                    update_window_title(&window, &tabs[next_idx].title);
+                                }
+                            }
+                        }
+                        ToolbarCommand::ZoomIn => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                tab.zoom = clamp_zoom(((tab.zoom + 0.1) * 10.0).round() / 10.0);
+                                let _ = tab.webview.zoom(tab.zoom);
+                            }
+                        }
+                        ToolbarCommand::ZoomOut => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                tab.zoom = clamp_zoom(((tab.zoom - 0.1) * 10.0).round() / 10.0);
+                                let _ = tab.webview.zoom(tab.zoom);
+                            }
+                        }
+                        ToolbarCommand::ZoomReset => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == active_tab_id) {
+                                tab.zoom = 1.0;
+                                let _ = tab.webview.zoom(1.0);
+                            }
+                        }
+                        ToolbarCommand::OpenDevtools => {
+                            if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
+                                tab.webview.open_devtools();
+                            }
                         }
                     }
-                },
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                }
+                BrowserEvent::Page(tab_id, cmd) => {
+                    // Only honor privileged internal page IPC when the tab is actually on an internal page.
+                    let is_allowed = tabs
+                        .iter()
+                        .find(|t| t.id == tab_id)
+                        .map(|t| is_internal_url(t.history.current()))
+                        .unwrap_or(false);
+                    if !is_allowed {
+                        return;
+                    }
+
+                    match cmd {
+                        PageCommand::PageReady => {
+                            if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
+                                push_internal_state_to_tab(tab, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            }
+                        }
+                        PageCommand::PageNavigate { url } => {
+                            if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
+                                navigate_active_tab(tab, &url, &settings, &window);
+                            }
+                        }
+                        PageCommand::AddBookmark { title, url, folder } => {
+                            bookmarks.add(&title, &url, &folder);
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::UpdateBookmark { id, title, url, folder } => {
+                            bookmarks.update(id, &title, &url, &folder);
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::DeleteBookmark { id } => {
+                            bookmarks.delete(id);
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::MoveBookmark { id, delta } => {
+                            bookmarks.move_item(id, delta);
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::AddFolder { name } => {
+                            bookmarks.add_folder(&name);
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::DeleteFolder { name } => {
+                            bookmarks.delete_folder(&name);
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::ImportBookmarks { json } => {
+                            if bookmarks.import_json(&json).is_ok() {
+                                save_json("bookmarks.json", &bookmarks);
+                                push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            }
+                        }
+                        PageCommand::ResetBookmarks => {
+                            bookmarks = BookmarkStore::default();
+                            save_json("bookmarks.json", &bookmarks);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::AddShortcut { title, url } => {
+                            shortcuts.add(&title, &url);
+                            save_json("shortcuts.json", &shortcuts);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::DeleteShortcut { id } => {
+                            shortcuts.delete(id);
+                            save_json("shortcuts.json", &shortcuts);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::DeleteHistory { id } => {
+                            history_log.delete(id);
+                            save_json("history.json", &history_log);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::ClearHistory => {
+                            history_log.clear();
+                            save_json("history.json", &history_log);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::ClearDownloads => {
+                            downloads.clear();
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::UpdateSettings { theme, search_engine, show_bookmarks_bar } => {
+                            settings.theme = theme;
+                            settings.search_engine = search_engine;
+                            settings.show_bookmarks_bar = show_bookmarks_bar;
+                            save_json("settings.json", &settings);
+                            let (w, h) = current_logical_size(&window);
+                            let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
+                            layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
+                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                    }
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                }
                 BrowserEvent::PageStarted(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
                         if tab.ignore_next_load_event {
                             tab.ignore_next_load_event = false;
-                            tab.history.replace_current(url);
+                            tab.history.replace_current(url.clone());
                         } else {
-                            tab.history.push(url);
+                            tab.history.push(url.clone());
                         }
                         tab.loading = true;
+                        history_log.record(&tab.title, &url);
+                        save_json("history.json", &history_log);
                     }
-                    push_toolbar_state(
-                        &toolbar,
-                        &tabs,
-                        active_tab_id,
-                        &bookmarks,
-                        show_bookmarks_bar,
-                        menu_open,
-                    );
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
                 }
                 BrowserEvent::PageFinished(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
-                        tab.history.replace_current(url);
+                        tab.history.replace_current(url.clone());
                         tab.loading = false;
+                        history_log.record(&tab.title, &url);
+                        save_json("history.json", &history_log);
                     }
-                    push_toolbar_state(
-                        &toolbar,
-                        &tabs,
-                        active_tab_id,
-                        &bookmarks,
-                        show_bookmarks_bar,
-                        menu_open,
-                    );
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
                 }
                 BrowserEvent::TitleChanged(tab_id, title) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
                         let clean = title.trim();
                         tab.title = if clean.is_empty() {
-                            String::from("New Tab")
+                            internal_page_title(tab.history.current()).unwrap_or("New Tab").to_string()
                         } else {
                             clean.to_string()
                         };
+                        history_log.update_title_for_url(tab.history.current(), &tab.title);
                         if tab.id == active_tab_id {
                             update_window_title(&window, &tab.title);
                         }
                     }
-                    push_toolbar_state(
-                        &toolbar,
-                        &tabs,
-                        active_tab_id,
-                        &bookmarks,
-                        show_bookmarks_bar,
-                        menu_open,
-                    );
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                }
+                BrowserEvent::DownloadStarted(url, path) => {
+                    downloads.start(&url, &path);
+                    push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                }
+                BrowserEvent::DownloadFinished(url, path, success) => {
+                    downloads.finish(&url, path.as_deref(), success);
+                    push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                 }
             },
             _ => {}
@@ -683,10 +815,12 @@ fn main() -> wry::Result<()> {
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn close_tab(
     id: u64,
     tabs: &mut Vec<TabEntry>,
     active_tab_id: &mut u64,
+    closed_tabs: &mut Vec<String>,
     window: &Window,
     toolbar: &WebView,
     show_bookmarks_bar: bool,
@@ -696,7 +830,6 @@ fn close_tab(
         return;
     };
 
-    // Keep at least one tab open: reset the last tab to the New Tab page.
     if tabs.len() == 1 {
         let tab = &mut tabs[0];
         tab.history = History::new(HOME_URL);
@@ -710,7 +843,14 @@ fn close_tab(
         return;
     }
 
-    tabs.remove(idx);
+    let removed = tabs.remove(idx);
+    let url = removed.history.current().to_string();
+    if url != HOME_URL {
+        closed_tabs.push(url);
+        if closed_tabs.len() > 25 {
+            closed_tabs.remove(0);
+        }
+    }
 
     if *active_tab_id == id {
         let next_idx = idx.min(tabs.len() - 1);
@@ -720,5 +860,5 @@ fn close_tab(
 
     let (w, h) = current_logical_size(window);
     let top = toolbar_height(show_bookmarks_bar, menu_open);
-    layout_views(window, toolbar, tabs, *active_tab_id, top, w, h);
+    layout_views(toolbar, tabs, *active_tab_id, top, w, h);
 }

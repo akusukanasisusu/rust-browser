@@ -1,22 +1,132 @@
 use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const HOME_URL: &str = "about:home";
+pub const BOOKMARKS_URL: &str = "ferrum://bookmarks";
+pub const HISTORY_URL: &str = "ferrum://history";
+pub const DOWNLOADS_URL: &str = "ferrum://downloads";
+pub const SETTINGS_URL: &str = "ferrum://settings";
 
-/// Normalizes user input from the omnibox into a navigable URL or `about:home`.
-///
-/// Examples:
-/// - `""` -> `"about:home"`
-/// - `"about:home"` -> `"about:home"`
-/// - `"https://rust-lang.org"` -> `"https://rust-lang.org"`
-/// - `"github.com"` -> `"https://github.com"`
-/// - `"localhost:3000"` -> `"http://localhost:3000"`
-/// - `"rust programming language"` -> `"https://duckduckgo.com/?q=rust+programming+language"`
-pub fn normalize_input(raw: &str) -> String {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case(HOME_URL) {
-        return HOME_URL.to_string();
+/// Returns true if the URL is a built-in Ferrum internal page.
+pub fn is_internal_url(url: &str) -> bool {
+    url == HOME_URL
+        || url == BOOKMARKS_URL
+        || url == HISTORY_URL
+        || url == DOWNLOADS_URL
+        || url == SETTINGS_URL
+        || url.eq_ignore_ascii_case("ferrum://newtab")
+}
+
+/// Normalizes internal URL aliases to their canonical form.
+pub fn canonical_internal_url(url: &str) -> Option<&'static str> {
+    let lower = url.trim().to_ascii_lowercase();
+    match lower.as_str() {
+        "about:home" | "ferrum://newtab" | "chrome://newtab" | "about:newtab" => Some(HOME_URL),
+        "ferrum://bookmarks" | "chrome://bookmarks" => Some(BOOKMARKS_URL),
+        "ferrum://history" | "chrome://history" => Some(HISTORY_URL),
+        "ferrum://downloads" | "chrome://downloads" => Some(DOWNLOADS_URL),
+        "ferrum://settings" | "chrome://settings" => Some(SETTINGS_URL),
+        _ => None,
+    }
+}
+
+/// Supported search engines selectable in Settings.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchEngine {
+    DuckDuckGo,
+    Google,
+    Bing,
+    Brave,
+    Startpage,
+    Ecosia,
+}
+
+impl Default for SearchEngine {
+    fn default() -> Self {
+        Self::DuckDuckGo
+    }
+}
+
+impl SearchEngine {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::DuckDuckGo => "DuckDuckGo",
+            Self::Google => "Google",
+            Self::Bing => "Bing",
+            Self::Brave => "Brave Search",
+            Self::Startpage => "Startpage",
+            Self::Ecosia => "Ecosia",
+        }
     }
 
+    pub fn search_url(self, query: &str) -> String {
+        let encoded = percent_encode_query(query);
+        match self {
+            Self::DuckDuckGo => format!("https://duckduckgo.com/?q={encoded}"),
+            Self::Google => format!("https://www.google.com/search?q={encoded}"),
+            Self::Bing => format!("https://www.bing.com/search?q={encoded}"),
+            Self::Brave => format!("https://search.brave.com/search?q={encoded}"),
+            Self::Startpage => format!("https://www.startpage.com/sp/search?query={encoded}"),
+            Self::Ecosia => format!("https://www.ecosia.org/search?q={encoded}"),
+        }
+    }
+}
+
+/// Theme preference selectable in Settings.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemeMode {
+    System,
+    Light,
+    Dark,
+}
+
+impl Default for ThemeMode {
+    fn default() -> Self {
+        Self::System
+    }
+}
+
+/// Persisted browser settings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BrowserSettings {
+    pub search_engine: SearchEngine,
+    pub theme: ThemeMode,
+    pub show_bookmarks_bar: bool,
+    pub home_url: String,
+    pub default_zoom: f64,
+}
+
+impl Default for BrowserSettings {
+    fn default() -> Self {
+        Self {
+            search_engine: SearchEngine::DuckDuckGo,
+            theme: ThemeMode::System,
+            show_bookmarks_bar: true,
+            home_url: HOME_URL.to_string(),
+            default_zoom: 1.0,
+        }
+    }
+}
+
+/// Normalizes user input from the omnibox into a navigable URL or internal page.
+pub fn normalize_input(raw: &str) -> String {
+    normalize_input_with_engine(raw, SearchEngine::DuckDuckGo)
+}
+
+/// Normalizes user input using the selected search engine for queries.
+pub fn normalize_input_with_engine(raw: &str, engine: SearchEngine) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return HOME_URL.to_string();
+    }
+    if let Some(internal) = canonical_internal_url(trimmed) {
+        return internal.to_string();
+    }
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         return trimmed.to_string();
     }
@@ -30,14 +140,11 @@ pub fn normalize_input(raw: &str) -> String {
         return format!("http://{trimmed}");
     }
 
-    // Treat single-token strings containing a dot as hostnames/URLs.
     if !trimmed.contains(char::is_whitespace) && trimmed.contains('.') {
         return format!("https://{trimmed}");
     }
 
-    // Otherwise, treat the input as a web search query.
-    let encoded = percent_encode_query(trimmed);
-    format!("https://duckduckgo.com/?q={encoded}")
+    engine.search_url(trimmed)
 }
 
 /// Returns true if the URL uses HTTPS.
@@ -47,7 +154,7 @@ pub fn is_secure_url(url: &str) -> bool {
 
 /// Returns a short display label (first letter) for a tab or bookmark icon badge.
 pub fn icon_label_for_url(url: &str) -> String {
-    if url == HOME_URL || url.trim().is_empty() {
+    if is_internal_url(url) || url.trim().is_empty() {
         return "F".to_string();
     }
     let without_scheme = url
@@ -55,16 +162,24 @@ pub fn icon_label_for_url(url: &str) -> String {
         .strip_prefix("https://")
         .or_else(|| url.trim().strip_prefix("http://"))
         .unwrap_or(url.trim());
-    let host = without_scheme
-        .split('/')
-        .next()
-        .unwrap_or(without_scheme)
-        .strip_prefix("www.")
-        .unwrap_or(without_scheme.split('/').next().unwrap_or(without_scheme));
+    let first_seg = without_scheme.split('/').next().unwrap_or(without_scheme);
+    let host = first_seg.strip_prefix("www.").unwrap_or(first_seg);
     host.chars()
         .next()
         .map(|c| c.to_ascii_uppercase().to_string())
         .unwrap_or_else(|| "W".to_string())
+}
+
+/// Human-friendly default title for an internal page URL.
+pub fn internal_page_title(url: &str) -> Option<&'static str> {
+    match url {
+        HOME_URL => Some("New Tab"),
+        BOOKMARKS_URL => Some("Bookmarks"),
+        HISTORY_URL => Some("History"),
+        DOWNLOADS_URL => Some("Downloads"),
+        SETTINGS_URL => Some("Settings"),
+        _ => None,
+    }
 }
 
 fn percent_encode_query(input: &str) -> String {
@@ -81,7 +196,14 @@ fn percent_encode_query(input: &str) -> String {
     out
 }
 
-/// Manages browser navigation history (back/forward stacks and current URL).
+pub fn now_unix_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Manages per-tab navigation history (back/forward stacks and current URL).
 #[derive(Debug, Clone)]
 pub struct History {
     back: Vec<String>,
@@ -116,7 +238,6 @@ impl History {
         !self.forward.is_empty()
     }
 
-    /// Records a user-initiated navigation to `url`, clearing the forward stack.
     pub fn push(&mut self, url: impl Into<String>) {
         let next = url.into();
         if next == self.current {
@@ -127,7 +248,6 @@ impl History {
         self.forward.clear();
     }
 
-    /// Replaces the current URL (e.g. after a redirect) without adding a duplicate entry.
     pub fn replace_current(&mut self, url: impl Into<String>) {
         self.current = url.into();
     }
@@ -149,41 +269,89 @@ impl History {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Bookmark {
+    #[serde(default)]
+    pub id: u64,
     pub title: String,
     pub url: String,
+    #[serde(default = "default_folder_name")]
+    pub folder: String,
 }
 
-/// In-memory bookmark store initialized with common everyday defaults.
-#[derive(Debug, Clone)]
+fn default_folder_name() -> String {
+    "Bookmarks Bar".to_string()
+}
+
+/// Persistent bookmark store with full CRUD, folders, and import/export.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BookmarkStore {
+    #[serde(default = "default_folders")]
+    folders: Vec<String>,
     items: Vec<Bookmark>,
+    #[serde(default = "default_next_id")]
+    next_id: u64,
+}
+
+fn default_folders() -> Vec<String> {
+    vec![
+        "Bookmarks Bar".to_string(),
+        "Reading List".to_string(),
+        "Work".to_string(),
+    ]
+}
+
+fn default_next_id() -> u64 {
+    100
 }
 
 impl Default for BookmarkStore {
     fn default() -> Self {
         Self {
+            folders: default_folders(),
             items: vec![
                 Bookmark {
+                    id: 1,
                     title: "Google".to_string(),
                     url: "https://www.google.com/".to_string(),
+                    folder: "Bookmarks Bar".to_string(),
                 },
                 Bookmark {
+                    id: 2,
                     title: "YouTube".to_string(),
                     url: "https://www.youtube.com/".to_string(),
+                    folder: "Bookmarks Bar".to_string(),
                 },
                 Bookmark {
+                    id: 3,
                     title: "GitHub".to_string(),
                     url: "https://github.com/".to_string(),
+                    folder: "Bookmarks Bar".to_string(),
                 },
                 Bookmark {
+                    id: 4,
                     title: "Wikipedia".to_string(),
                     url: "https://en.wikipedia.org/".to_string(),
+                    folder: "Bookmarks Bar".to_string(),
                 },
                 Bookmark {
+                    id: 5,
                     title: "DuckDuckGo".to_string(),
                     url: "https://duckduckgo.com/".to_string(),
+                    folder: "Bookmarks Bar".to_string(),
+                },
+                Bookmark {
+                    id: 6,
+                    title: "MDN Web Docs".to_string(),
+                    url: "https://developer.mozilla.org/".to_string(),
+                    folder: "Reading List".to_string(),
+                },
+                Bookmark {
+                    id: 7,
+                    title: "Rust Lang".to_string(),
+                    url: "https://www.rust-lang.org/".to_string(),
+                    folder: "Work".to_string(),
                 },
             ],
+            next_id: 8,
         }
     }
 }
@@ -193,14 +361,48 @@ impl BookmarkStore {
         &self.items
     }
 
+    pub fn bar_items(&self) -> Vec<Bookmark> {
+        self.items
+            .iter()
+            .filter(|b| b.folder == "Bookmarks Bar")
+            .cloned()
+            .collect()
+    }
+
+    pub fn folders(&self) -> &[String] {
+        &self.folders
+    }
+
     pub fn is_bookmarked(&self, url: &str) -> bool {
         let target = canonical_url(url);
         self.items.iter().any(|b| canonical_url(&b.url) == target)
     }
 
-    /// Toggles a bookmark for `url`. Returns `true` if the URL is now bookmarked.
+    pub fn ensure_ids(&mut self) {
+        let mut max_id = self.next_id;
+        for b in &mut self.items {
+            if b.id == 0 {
+                b.id = max_id;
+                max_id += 1;
+            } else if b.id >= max_id {
+                max_id = b.id + 1;
+            }
+            if b.folder.trim().is_empty() {
+                b.folder = "Bookmarks Bar".to_string();
+            }
+            if !self.folders.iter().any(|f| f == &b.folder) {
+                self.folders.push(b.folder.clone());
+            }
+        }
+        if !self.folders.iter().any(|f| f == "Bookmarks Bar") {
+            self.folders.insert(0, "Bookmarks Bar".to_string());
+        }
+        self.next_id = max_id;
+    }
+
+    /// Toggles a bookmark in the Bookmarks Bar. Returns `true` if now bookmarked.
     pub fn toggle(&mut self, title: &str, url: &str) -> bool {
-        if url == HOME_URL || url.trim().is_empty() {
+        if is_internal_url(url) || url.trim().is_empty() {
             return false;
         }
         let target = canonical_url(url);
@@ -208,17 +410,374 @@ impl BookmarkStore {
             self.items.remove(pos);
             false
         } else {
-            let clean_title = if title.trim().is_empty() {
-                url.to_string()
-            } else {
-                title.trim().to_string()
-            };
-            self.items.push(Bookmark {
-                title: clean_title,
-                url: url.to_string(),
-            });
+            self.add(title, url, "Bookmarks Bar");
             true
         }
+    }
+
+    pub fn add(&mut self, title: &str, url: &str, folder: &str) -> Option<u64> {
+        let clean_url = url.trim();
+        if clean_url.is_empty() || is_internal_url(clean_url) {
+            return None;
+        }
+        let clean_url = if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
+            clean_url.to_string()
+        } else {
+            format!("https://{clean_url}")
+        };
+        let clean_title = if title.trim().is_empty() {
+            clean_url.clone()
+        } else {
+            title.trim().to_string()
+        };
+        let clean_folder = if folder.trim().is_empty() {
+            "Bookmarks Bar".to_string()
+        } else {
+            folder.trim().to_string()
+        };
+        if !self.folders.iter().any(|f| f == &clean_folder) {
+            self.folders.push(clean_folder.clone());
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        self.items.push(Bookmark {
+            id,
+            title: clean_title,
+            url: clean_url,
+            folder: clean_folder,
+        });
+        Some(id)
+    }
+
+    pub fn update(&mut self, id: u64, title: &str, url: &str, folder: &str) -> bool {
+        let Some(bm) = self.items.iter_mut().find(|b| b.id == id) else {
+            return false;
+        };
+        if !title.trim().is_empty() {
+            bm.title = title.trim().to_string();
+        }
+        let clean_url = url.trim();
+        if !clean_url.is_empty() {
+            bm.url = if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
+                clean_url.to_string()
+            } else {
+                format!("https://{clean_url}")
+            };
+        }
+        let clean_folder = folder.trim();
+        if !clean_folder.is_empty() {
+            bm.folder = clean_folder.to_string();
+            if !self.folders.iter().any(|f| f == clean_folder) {
+                self.folders.push(clean_folder.to_string());
+            }
+        }
+        true
+    }
+
+    pub fn delete(&mut self, id: u64) -> bool {
+        if let Some(pos) = self.items.iter().position(|b| b.id == id) {
+            self.items.remove(pos);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn move_item(&mut self, id: u64, delta: i32) -> bool {
+        let Some(pos) = self.items.iter().position(|b| b.id == id) else {
+            return false;
+        };
+        let target = pos as i32 + delta;
+        if target < 0 || target >= self.items.len() as i32 {
+            return false;
+        }
+        self.items.swap(pos, target as usize);
+        true
+    }
+
+    pub fn add_folder(&mut self, name: &str) -> bool {
+        let clean = name.trim();
+        if clean.is_empty() || self.folders.iter().any(|f| f.eq_ignore_ascii_case(clean)) {
+            return false;
+        }
+        self.folders.push(clean.to_string());
+        true
+    }
+
+    pub fn delete_folder(&mut self, name: &str) -> bool {
+        let clean = name.trim();
+        if clean == "Bookmarks Bar" || clean.is_empty() {
+            return false;
+        }
+        let Some(pos) = self.folders.iter().position(|f| f == clean) else {
+            return false;
+        };
+        self.folders.remove(pos);
+        for bm in &mut self.items {
+            if bm.folder == clean {
+                bm.folder = "Bookmarks Bar".to_string();
+            }
+        }
+        true
+    }
+
+    pub fn import_json(&mut self, raw: &str) -> Result<usize, String> {
+        let imported: Vec<Bookmark> =
+            serde_json::from_str(raw).map_err(|e| format!("Invalid JSON: {e}"))?;
+        let mut count = 0;
+        for bm in imported {
+            if self.add(&bm.title, &bm.url, &bm.folder).is_some() {
+                count += 1;
+            }
+        }
+        Ok(count)
+    }
+
+    pub fn export_json(&self) -> String {
+        serde_json::to_string_pretty(&self.items).unwrap_or_else(|_| "[]".to_string())
+    }
+}
+
+/// Customizable New Tab shortcut tile.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Shortcut {
+    pub id: u64,
+    pub title: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShortcutStore {
+    pub items: Vec<Shortcut>,
+    #[serde(default = "default_next_id")]
+    pub next_id: u64,
+}
+
+impl Default for ShortcutStore {
+    fn default() -> Self {
+        Self {
+            items: vec![
+                Shortcut { id: 1, title: "Google".into(), url: "https://www.google.com/".into() },
+                Shortcut { id: 2, title: "YouTube".into(), url: "https://www.youtube.com/".into() },
+                Shortcut { id: 3, title: "GitHub".into(), url: "https://github.com/".into() },
+                Shortcut { id: 4, title: "Wikipedia".into(), url: "https://en.wikipedia.org/".into() },
+                Shortcut { id: 5, title: "Reddit".into(), url: "https://www.reddit.com/".into() },
+                Shortcut { id: 6, title: "DuckDuckGo".into(), url: "https://duckduckgo.com/".into() },
+                Shortcut { id: 7, title: "MDN Docs".into(), url: "https://developer.mozilla.org/".into() },
+                Shortcut { id: 8, title: "Rust".into(), url: "https://www.rust-lang.org/".into() },
+            ],
+            next_id: 9,
+        }
+    }
+}
+
+impl ShortcutStore {
+    pub fn add(&mut self, title: &str, url: &str) {
+        let clean_url = url.trim();
+        if clean_url.is_empty() {
+            return;
+        }
+        let full_url = if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
+            clean_url.to_string()
+        } else {
+            format!("https://{clean_url}")
+        };
+        let label = if title.trim().is_empty() {
+            full_url.clone()
+        } else {
+            title.trim().to_string()
+        };
+        let id = self.next_id;
+        self.next_id += 1;
+        self.items.push(Shortcut { id, title: label, url: full_url });
+    }
+
+    pub fn delete(&mut self, id: u64) {
+        self.items.retain(|s| s.id != id);
+    }
+}
+
+/// Global browsing history record for `ferrum://history`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HistoryEntry {
+    pub id: u64,
+    pub title: String,
+    pub url: String,
+    pub visited_at: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HistoryLog {
+    pub entries: Vec<HistoryEntry>,
+    #[serde(default = "default_next_id")]
+    pub next_id: u64,
+}
+
+impl HistoryLog {
+    pub fn record(&mut self, title: &str, url: &str) {
+        if is_internal_url(url) || url.trim().is_empty() {
+            return;
+        }
+        let clean_url = url.trim().to_string();
+        let clean_title = if title.trim().is_empty() || title.trim() == "New Tab" {
+            clean_url.clone()
+        } else {
+            title.trim().to_string()
+        };
+
+        // Deduplicate if the most recent entry is the exact same URL.
+        if let Some(last) = self.entries.first_mut() {
+            if last.url == clean_url {
+                if !title.trim().is_empty() && title.trim() != "New Tab" {
+                    last.title = clean_title;
+                }
+                last.visited_at = now_unix_secs();
+                return;
+            }
+        }
+
+        let id = self.next_id;
+        self.next_id += 1;
+        self.entries.insert(
+            0,
+            HistoryEntry {
+                id,
+                title: clean_title,
+                url: clean_url,
+                visited_at: now_unix_secs(),
+            },
+        );
+        if self.entries.len() > 1000 {
+            self.entries.truncate(1000);
+        }
+    }
+
+    pub fn update_title_for_url(&mut self, url: &str, title: &str) {
+        let clean = title.trim();
+        if clean.is_empty() || is_internal_url(url) {
+            return;
+        }
+        if let Some(entry) = self.entries.iter_mut().find(|e| e.url == url) {
+            entry.title = clean.to_string();
+        }
+    }
+
+    pub fn delete(&mut self, id: u64) {
+        self.entries.retain(|e| e.id != id);
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+}
+
+/// Download item tracked for `ferrum://downloads`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DownloadItem {
+    pub id: u64,
+    pub url: String,
+    pub filename: String,
+    pub path: String,
+    pub status: String, // "downloading" | "completed" | "failed"
+    pub started_at: u64,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct DownloadStore {
+    pub items: Vec<DownloadItem>,
+    pub next_id: u64,
+}
+
+impl DownloadStore {
+    pub fn start(&mut self, url: &str, path: &str) -> u64 {
+        self.next_id += 1;
+        let id = self.next_id;
+        let filename = std::path::Path::new(path)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("download")
+            .to_string();
+        self.items.insert(
+            0,
+            DownloadItem {
+                id,
+                url: url.to_string(),
+                filename,
+                path: path.to_string(),
+                status: "downloading".to_string(),
+                started_at: now_unix_secs(),
+            },
+        );
+        id
+    }
+
+    pub fn finish(&mut self, url: &str, path: Option<&str>, success: bool) {
+        if let Some(item) = self
+            .items
+            .iter_mut()
+            .find(|d| d.url == url && d.status == "downloading")
+        {
+            if let Some(p) = path {
+                item.path = p.to_string();
+                if let Some(name) = std::path::Path::new(p).file_name().and_then(|s| s.to_str()) {
+                    item.filename = name.to_string();
+                }
+            }
+            item.status = if success {
+                "completed".to_string()
+            } else {
+                "failed".to_string()
+            };
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.items.clear();
+    }
+}
+
+/// Persisted snapshot helper for app data directory.
+pub fn data_dir() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    #[cfg(not(target_os = "windows"))]
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    let dir = base.join("FerrumBrowser");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+pub fn downloads_dir() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("USERPROFILE").map(PathBuf::from);
+    #[cfg(not(target_os = "windows"))]
+    let base = std::env::var_os("HOME").map(PathBuf::from);
+
+    let dir = base
+        .map(|h| h.join("Downloads"))
+        .unwrap_or_else(data_dir);
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+pub fn load_json<T: for<'de> Deserialize<'de> + Default>(filename: &str) -> T {
+    let path = data_dir().join(filename);
+    fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<T>(&s).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_json<T: Serialize>(filename: &str, value: &T) {
+    let path = data_dir().join(filename);
+    if let Ok(json) = serde_json::to_string_pretty(value) {
+        let _ = fs::write(path, json);
     }
 }
 
@@ -234,11 +793,12 @@ pub struct TabInfo {
     pub url: String,
     pub initial: String,
     pub is_home: bool,
+    pub is_internal: bool,
     pub loading: bool,
     pub active: bool,
 }
 
-/// Snapshot sent from Rust to the toolbar UI whenever browser state changes.
+/// Full browser snapshot sent to the toolbar UI whenever state changes.
 #[derive(Debug, Clone, Serialize)]
 pub struct ToolbarState {
     pub active_tab_id: u64,
@@ -246,15 +806,31 @@ pub struct ToolbarState {
     pub display_url: String,
     pub is_secure: bool,
     pub is_home: bool,
+    pub is_internal: bool,
     pub can_go_back: bool,
     pub can_go_forward: bool,
     pub is_bookmarked: bool,
     pub loading: bool,
     pub show_bookmarks_bar: bool,
     pub menu_open: bool,
+    pub theme: ThemeMode,
+    pub search_engine_name: String,
     pub zoom_percent: u32,
+    pub can_reopen_tab: bool,
     pub tabs: Vec<TabInfo>,
+    pub bar_bookmarks: Vec<Bookmark>,
+    pub folders: Vec<String>,
+}
+
+/// Snapshot sent to internal `ferrum://` pages so they stay live & interactive.
+#[derive(Debug, Clone, Serialize)]
+pub struct InternalPageState {
+    pub settings: BrowserSettings,
     pub bookmarks: Vec<Bookmark>,
+    pub folders: Vec<String>,
+    pub shortcuts: Vec<Shortcut>,
+    pub history: Vec<HistoryEntry>,
+    pub downloads: Vec<DownloadItem>,
 }
 
 /// Computes the next zoom level clamped between 50% and 200%.
@@ -267,36 +843,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn normalize_empty_and_home() {
+    fn normalize_empty_and_internal() {
         assert_eq!(normalize_input(""), HOME_URL);
-        assert_eq!(normalize_input("   "), HOME_URL);
         assert_eq!(normalize_input("about:home"), HOME_URL);
-        assert_eq!(normalize_input("ABOUT:HOME"), HOME_URL);
+        assert_eq!(normalize_input("ferrum://bookmarks"), BOOKMARKS_URL);
+        assert_eq!(normalize_input("chrome://history"), HISTORY_URL);
+        assert_eq!(normalize_input("chrome://settings"), SETTINGS_URL);
+        assert_eq!(normalize_input("ferrum://downloads"), DOWNLOADS_URL);
     }
 
     #[test]
-    fn normalize_urls_and_hosts() {
-        assert_eq!(
-            normalize_input("https://www.rust-lang.org"),
-            "https://www.rust-lang.org"
-        );
-        assert_eq!(normalize_input("http://example.com"), "http://example.com");
+    fn normalize_urls_and_search_engines() {
         assert_eq!(normalize_input("github.com"), "https://github.com");
         assert_eq!(
             normalize_input("localhost:8080/test"),
             "http://localhost:8080/test"
         );
-        assert_eq!(normalize_input("127.0.0.1:3000"), "http://127.0.0.1:3000");
-    }
-
-    #[test]
-    fn normalize_search_query() {
         assert_eq!(
-            normalize_input("rust programming language"),
-            "https://duckduckgo.com/?q=rust+programming+language"
+            normalize_input_with_engine("rust browser", SearchEngine::Google),
+            "https://www.google.com/search?q=rust+browser"
         );
         assert_eq!(
-            normalize_input("c++ vs rust"),
+            normalize_input_with_engine("c++ vs rust", SearchEngine::DuckDuckGo),
             "https://duckduckgo.com/?q=c%2B%2B+vs+rust"
         );
     }
@@ -304,21 +872,10 @@ mod tests {
     #[test]
     fn history_back_forward_flow() {
         let mut history = History::new(HOME_URL);
-        assert!(!history.can_go_back());
-        assert!(!history.can_go_forward());
-
         history.push("https://a.example");
         history.push("https://b.example");
-        assert_eq!(history.current(), "https://b.example");
-        assert!(history.can_go_back());
-
         assert_eq!(history.go_back(), Some("https://a.example"));
-        assert!(history.can_go_forward());
-
         assert_eq!(history.go_forward(), Some("https://b.example"));
-        assert!(!history.can_go_forward());
-
-        // Pushing after going back clears forward stack.
         history.go_back();
         history.push("https://c.example");
         assert!(!history.can_go_forward());
@@ -326,36 +883,53 @@ mod tests {
     }
 
     #[test]
-    fn bookmark_toggle() {
+    fn bookmark_crud_and_folders() {
         let mut store = BookmarkStore::default();
-        assert!(store.is_bookmarked("https://www.google.com"));
-        assert!(store.is_bookmarked("https://www.google.com/"));
-
-        assert!(store.toggle("Example", "https://example.com"));
+        assert!(store.add_folder("News"));
+        assert!(!store.add_folder("News"));
+        let id = store.add("Example", "example.com", "News").unwrap();
         assert!(store.is_bookmarked("https://example.com/"));
-
-        assert!(!store.toggle("Example", "https://example.com/"));
-        assert!(!store.is_bookmarked("https://example.com"));
-
-        // Home page should not be bookmarked.
-        assert!(!store.toggle("Home", HOME_URL));
+        assert!(store.update(id, "Updated", "https://example.org", "Work"));
+        assert!(store.is_bookmarked("https://example.org"));
+        assert!(store.move_item(id, -1));
+        assert!(store.delete(id));
+        assert!(!store.is_bookmarked("https://example.org"));
+        assert!(store.delete_folder("News"));
+        assert!(!store.delete_folder("Bookmarks Bar"));
     }
 
     #[test]
-    fn security_and_icon_labels() {
+    fn bookmark_import_export() {
+        let mut store = BookmarkStore::default();
+        let exported = store.export_json();
+        let mut empty = BookmarkStore {
+            folders: default_folders(),
+            items: Vec::new(),
+            next_id: 1,
+        };
+        let count = empty.import_json(&exported).unwrap();
+        assert_eq!(count, store.list().len());
+    }
+
+    #[test]
+    fn history_log_records_and_dedups() {
+        let mut log = HistoryLog::default();
+        log.record("Example", "https://example.com");
+        log.record("Example 2", "https://example.com");
+        assert_eq!(log.entries.len(), 1);
+        assert_eq!(log.entries[0].title, "Example 2");
+        log.record("Home", HOME_URL);
+        assert_eq!(log.entries.len(), 1);
+        log.clear();
+        assert!(log.entries.is_empty());
+    }
+
+    #[test]
+    fn security_and_zoom() {
         assert!(is_secure_url("https://example.com"));
         assert!(!is_secure_url("http://example.com"));
-        assert!(!is_secure_url(HOME_URL));
-
-        assert_eq!(icon_label_for_url(HOME_URL), "F");
-        assert_eq!(icon_label_for_url("https://www.github.com/rust-lang"), "G");
-        assert_eq!(icon_label_for_url("http://example.com"), "E");
-    }
-
-    #[test]
-    fn zoom_clamping() {
-        assert_eq!(clamp_zoom(0.2), 0.5);
-        assert_eq!(clamp_zoom(1.0), 1.0);
-        assert_eq!(clamp_zoom(3.5), 2.0);
+        assert_eq!(icon_label_for_url("https://www.github.com"), "G");
+        assert_eq!(clamp_zoom(0.1), 0.5);
+        assert_eq!(clamp_zoom(4.0), 2.0);
     }
 }

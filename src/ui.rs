@@ -5,7 +5,7 @@ pub const NAV_BAR_HEIGHT: f64 = 44.0;
 /// Logical height of the optional bookmarks bar row.
 pub const BOOKMARKS_BAR_HEIGHT: f64 = 30.0;
 /// Logical height of the collapsible quick-tools menu strip.
-pub const MENU_BAR_HEIGHT: f64 = 38.0;
+pub const MENU_BAR_HEIGHT: f64 = 40.0;
 
 /// Computes the exact logical height of the toolbar WebView.
 pub fn toolbar_height(show_bookmarks_bar: bool, menu_open: bool) -> f64 {
@@ -19,9 +19,9 @@ pub fn toolbar_height(show_bookmarks_bar: bool, menu_open: bool) -> f64 {
     h
 }
 
-/// HTML/CSS/JS for the browser chrome (Chrome/Firefox-style tabs, pill omnibox, bookmarks bar).
+/// HTML/CSS/JS for the Chrome-inspired browser toolbar chrome.
 pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="system">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -41,7 +41,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     --hover: rgba(60, 64, 67, 0.08);
     --active: rgba(60, 64, 67, 0.14);
     --accent: #1a73e8;
-    --accent-soft: rgba(26, 115, 232, 0.18);
+    --accent-soft: rgba(26, 115, 232, 0.16);
     --secure: #188038;
     --star: #1a73e8;
     --menu-bg: #f8f9fa;
@@ -49,7 +49,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   }
 
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root[data-theme="system"], :root:not([data-theme]) {
       --tab-strip-bg: #202124;
       --tab-hover: rgba(255, 255, 255, 0.07);
       --tab-sep: rgba(255, 255, 255, 0.16);
@@ -69,6 +69,26 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       --menu-bg: #292a2d;
       --chip-icon-bg: #45474c;
     }
+  }
+  :root[data-theme="dark"] {
+    --tab-strip-bg: #202124;
+    --tab-hover: rgba(255, 255, 255, 0.07);
+    --tab-sep: rgba(255, 255, 255, 0.16);
+    --chrome-bg: #35363a;
+    --omnibox-bg: #202124;
+    --omnibox-hover: #292a2d;
+    --omnibox-focus-bg: #202124;
+    --border: #3c4043;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --hover: rgba(232, 234, 237, 0.08);
+    --active: rgba(232, 234, 237, 0.14);
+    --accent: #8ab4f8;
+    --accent-soft: rgba(138, 180, 248, 0.22);
+    --secure: #81c995;
+    --star: #8ab4f8;
+    --menu-bg: #292a2d;
+    --chip-icon-bg: #45474c;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -92,7 +112,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     border-bottom: 1px solid var(--border);
   }
 
-  /* Tab Strip */
+  /* Unlimited Tab Strip */
   .tab-strip {
     height: 38px;
     background: var(--tab-strip-bg);
@@ -103,6 +123,23 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     overflow: hidden;
   }
 
+  .tab-scroll-btn {
+    width: 24px;
+    height: 28px;
+    margin-bottom: 2px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .tab-scroll-btn.show { display: inline-flex; }
+  .tab-scroll-btn:hover { background: var(--hover); color: var(--text); }
+
   .tabs-list {
     display: flex;
     align-items: flex-end;
@@ -111,7 +148,9 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     height: 32px;
     gap: 1px;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
+    scroll-behavior: smooth;
   }
   .tabs-list::-webkit-scrollbar { display: none; }
 
@@ -119,31 +158,26 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     position: relative;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     height: 32px;
-    min-width: 96px;
+    min-width: 68px;
     max-width: 220px;
-    flex: 1 1 180px;
-    padding: 0 8px 0 10px;
+    flex: 1 0 120px;
+    padding: 0 6px 0 9px;
     border-radius: 9px 9px 0 0;
     color: var(--muted);
     font-size: 12px;
     cursor: pointer;
-    transition: background 0.12s, color 0.12s;
+    transition: background 0.1s, color 0.1s;
   }
-
-  .tab:not(.active):hover {
-    background: var(--tab-hover);
-    color: var(--text);
-  }
-
+  .tab.compact { flex: 0 0 88px; min-width: 64px; }
+  .tab:not(.active):hover { background: var(--tab-hover); color: var(--text); }
   .tab.active {
     background: var(--chrome-bg);
     color: var(--text);
     font-weight: 500;
     z-index: 2;
   }
-
   .tab:not(.active)::after {
     content: "";
     position: absolute;
@@ -153,12 +187,9 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     width: 1px;
     background: var(--tab-sep);
   }
-
   .tab:hover::after,
   .tab.active::after,
-  .tab.before-active::after {
-    opacity: 0;
-  }
+  .tab.before-active::after { opacity: 0; }
 
   .tab-icon {
     width: 16px;
@@ -173,12 +204,10 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     justify-content: center;
     flex-shrink: 0;
   }
-
-  .tab-icon.home {
+  .tab-icon.internal {
     background: var(--accent-soft);
     color: var(--accent);
   }
-
   .tab-spinner {
     width: 14px;
     height: 14px;
@@ -188,10 +217,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     animation: spin 0.75s linear infinite;
     flex-shrink: 0;
   }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   .tab-title {
     flex: 1;
@@ -199,12 +225,11 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.2;
   }
 
   .tab-close {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     border: none;
     border-radius: 50%;
     background: transparent;
@@ -215,12 +240,8 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     cursor: pointer;
     flex-shrink: 0;
     padding: 0;
-    transition: background 0.12s, color 0.12s;
   }
-  .tab-close:hover {
-    background: var(--active);
-    color: var(--text);
-  }
+  .tab-close:hover { background: var(--active); color: var(--text); }
 
   .new-tab-btn {
     width: 28px;
@@ -235,11 +256,18 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.12s, color 0.12s;
   }
-  .new-tab-btn:hover {
-    background: var(--hover);
-    color: var(--text);
+  .new-tab-btn:hover { background: var(--hover); color: var(--text); }
+
+  .tab-count {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    border: 1px solid var(--tab-sep);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin: 0 4px 7px 2px;
+    flex-shrink: 0;
   }
 
   /* Navigation Row */
@@ -248,7 +276,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     background: var(--chrome-bg);
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     padding: 0 8px;
   }
 
@@ -264,15 +292,12 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.12s, opacity 0.12s, color 0.12s;
+    transition: background 0.1s, opacity 0.1s, color 0.1s;
   }
   .icon-btn:hover:not(:disabled) { background: var(--hover); }
   .icon-btn:active:not(:disabled) { background: var(--active); }
   .icon-btn:disabled { opacity: 0.35; cursor: default; }
-  .icon-btn.toggled {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
+  .icon-btn.toggled { background: var(--accent-soft); color: var(--accent); }
 
   .omnibox {
     flex: 1;
@@ -280,17 +305,14 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     align-items: center;
     gap: 8px;
     height: 32px;
-    margin: 0 4px;
+    margin: 0 5px;
     padding: 0 6px 0 12px;
     background: var(--omnibox-bg);
     border: 1px solid transparent;
     border-radius: 999px;
-    transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
     min-width: 0;
   }
-  .omnibox:hover:not(:focus-within) {
-    background: var(--omnibox-hover);
-  }
+  .omnibox:hover:not(:focus-within) { background: var(--omnibox-hover); }
   .omnibox:focus-within {
     background: var(--omnibox-focus-bg);
     border-color: var(--accent);
@@ -303,10 +325,12 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     justify-content: center;
     color: var(--muted);
     flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    gap: 4px;
   }
-  .site-badge.secure {
-    color: var(--secure);
-  }
+  .site-badge.secure { color: var(--secure); }
+  .site-badge.internal { color: var(--accent); }
 
   .omnibox input {
     flex: 1;
@@ -316,7 +340,6 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     outline: none;
     color: var(--text);
     font-size: 13.5px;
-    line-height: 1;
   }
   .omnibox input::placeholder { color: var(--muted); }
 
@@ -332,29 +355,20 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background 0.12s, color 0.12s;
   }
-  .star-btn:hover:not(:disabled) {
-    background: var(--hover);
-    color: var(--text);
-  }
-  .star-btn.bookmarked {
-    color: var(--star);
-  }
-  .star-btn:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
+  .star-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+  .star-btn.bookmarked { color: var(--star); }
+  .star-btn:disabled { opacity: 0.3; cursor: default; }
 
-  /* Quick Tools Menu Strip (expands cleanly below nav row) */
+  /* Quick Tools Menu Strip */
   .menu-strip {
     display: none;
-    height: 38px;
+    height: 40px;
     background: var(--menu-bg);
     border-top: 1px solid var(--border);
     align-items: center;
-    gap: 6px;
-    padding: 0 12px;
+    gap: 5px;
+    padding: 0 10px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -364,32 +378,23 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   .menu-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     height: 26px;
-    padding: 0 10px;
+    padding: 0 9px;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--chrome-bg);
     color: var(--text);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.12s, border-color 0.12s;
   }
-  .menu-btn:hover { background: var(--hover); }
-  .menu-btn.active {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
+  .menu-btn:hover:not(:disabled) { background: var(--hover); }
+  .menu-btn:disabled { opacity: 0.4; cursor: default; }
+  .menu-btn.active { border-color: var(--accent); color: var(--accent); }
 
-  .menu-sep {
-    width: 1px;
-    height: 18px;
-    background: var(--border);
-    margin: 0 2px;
-    flex-shrink: 0;
-  }
+  .menu-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; margin: 0 2px; }
 
   .zoom-group {
     display: inline-flex;
@@ -399,6 +404,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     background: var(--chrome-bg);
     overflow: hidden;
     height: 26px;
+    flex-shrink: 0;
   }
   .zoom-group button {
     border: none;
@@ -407,28 +413,19 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     font-size: 12px;
     font-weight: 600;
     height: 100%;
-    padding: 0 9px;
+    padding: 0 8px;
     cursor: pointer;
-    transition: background 0.12s;
   }
   .zoom-group button:hover { background: var(--hover); }
   .zoom-group .zoom-val {
     font-size: 11.5px;
-    font-weight: 500;
     color: var(--muted);
-    min-width: 44px;
+    min-width: 42px;
     text-align: center;
     border-left: 1px solid var(--border);
     border-right: 1px solid var(--border);
     line-height: 24px;
     cursor: pointer;
-  }
-
-  .shortcut-hint {
-    margin-left: auto;
-    font-size: 11px;
-    color: var(--muted);
-    white-space: nowrap;
   }
 
   /* Bookmarks Bar */
@@ -459,14 +456,11 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     cursor: pointer;
     white-space: nowrap;
     max-width: 170px;
-    transition: background 0.12s;
+    flex-shrink: 0;
   }
   .bm-chip:hover { background: var(--hover); }
-  .bm-chip-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .bm-chip.folder { color: var(--muted); font-weight: 500; }
+  .bm-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bm-dot {
     width: 14px;
     height: 14px;
@@ -479,8 +473,9 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     justify-content: center;
     flex-shrink: 0;
   }
+  .bm-sep { width: 1px; height: 14px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
 
-  /* Progress Line */
+  /* Loading Progress Bar */
   .progress {
     position: absolute;
     left: 0;
@@ -490,7 +485,6 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     background: var(--accent);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s;
   }
   .progress.active {
     opacity: 1;
@@ -505,11 +499,18 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
 </head>
 <body>
   <div class="chrome">
-    <div class="tab-strip">
+    <div class="tab-strip" id="tab-strip">
+      <button type="button" class="tab-scroll-btn" id="scroll-left" title="Scroll tabs left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
       <div class="tabs-list" id="tabs-list"></div>
+      <button type="button" class="tab-scroll-btn" id="scroll-right" title="Scroll tabs right">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
       <button type="button" class="new-tab-btn" id="btn-new-tab" title="New tab (Ctrl+T)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
+      <span class="tab-count" id="tab-count" title="Open tabs">1</span>
     </div>
 
     <form class="nav-row" id="nav-form">
@@ -527,15 +528,21 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       </button>
 
       <div class="omnibox">
-        <span class="site-badge" id="site-badge" title="Search or address"></span>
-        <input id="url-input" type="text" placeholder="Search DuckDuckGo or type a URL" autocomplete="off" spellcheck="false" />
-        <button type="button" class="star-btn" id="btn-bookmark" title="Bookmark this page">
+        <span class="site-badge" id="site-badge"></span>
+        <input id="url-input" type="text" placeholder="Search or type a URL" autocomplete="off" spellcheck="false" />
+        <button type="button" class="star-btn" id="btn-bookmark" title="Bookmark this page (Ctrl+D)">
           <svg id="star-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         </button>
       </div>
 
-      <button type="button" class="icon-btn" id="btn-bm-toggle" title="Toggle bookmarks bar (Ctrl+B)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h16"/><path d="m17 10 2 2 2-2"/></svg>
+      <button type="button" class="icon-btn" id="btn-open-bookmarks" title="Bookmarks Manager (Ctrl+Shift+O)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-open-history" title="History (Ctrl+H)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-open-downloads" title="Downloads (Ctrl+J)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       </button>
       <button type="button" class="icon-btn" id="btn-menu" title="Customize and control Ferrum">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
@@ -543,8 +550,14 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     </form>
 
     <div class="menu-strip" id="menu-strip">
-      <button type="button" class="menu-btn" id="menu-new-tab">New Tab</button>
-      <button type="button" class="menu-btn" id="menu-bm-bar">Bookmarks Bar</button>
+      <button type="button" class="menu-btn" id="m-new-tab">New Tab</button>
+      <button type="button" class="menu-btn" id="m-dup-tab">Duplicate</button>
+      <button type="button" class="menu-btn" id="m-reopen">Reopen Closed</button>
+      <button type="button" class="menu-btn" id="m-close-others">Close Others</button>
+      <div class="menu-sep"></div>
+      <button type="button" class="menu-btn" id="m-bm-bar">Bookmarks Bar</button>
+      <button type="button" class="menu-btn" id="m-settings">Settings</button>
+      <button type="button" class="menu-btn" id="m-theme">Theme: System</button>
       <div class="menu-sep"></div>
       <div class="zoom-group" title="Zoom">
         <button type="button" id="btn-zoom-out">&minus;</button>
@@ -552,8 +565,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
         <button type="button" id="btn-zoom-in">+</button>
       </div>
       <div class="menu-sep"></div>
-      <button type="button" class="menu-btn" id="btn-devtools">DevTools (F12)</button>
-      <span class="shortcut-hint">Ctrl+T New &middot; Ctrl+W Close &middot; Ctrl+L Address</span>
+      <button type="button" class="menu-btn" id="btn-devtools">DevTools</button>
     </div>
 
     <div class="bookmarks-bar open" id="bookmarks-bar"></div>
@@ -561,10 +573,14 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   </div>
 
 <script>
-  const send = (payload) => window.ipc.postMessage(JSON.stringify(payload));
+  const send = (p) => window.ipc.postMessage(JSON.stringify(p));
   const form = document.getElementById("nav-form");
   const input = document.getElementById("url-input");
+  const tabStrip = document.getElementById("tab-strip");
   const tabsList = document.getElementById("tabs-list");
+  const scrollLeft = document.getElementById("scroll-left");
+  const scrollRight = document.getElementById("scroll-right");
+  const tabCount = document.getElementById("tab-count");
   const btnNewTab = document.getElementById("btn-new-tab");
   const btnBack = document.getElementById("btn-back");
   const btnForward = document.getElementById("btn-forward");
@@ -574,19 +590,18 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   const siteBadge = document.getElementById("site-badge");
   const btnBookmark = document.getElementById("btn-bookmark");
   const starIcon = document.getElementById("star-icon");
-  const btnBmToggle = document.getElementById("btn-bm-toggle");
   const btnMenu = document.getElementById("btn-menu");
   const menuStrip = document.getElementById("menu-strip");
-  const menuNewTab = document.getElementById("menu-new-tab");
-  const menuBmBar = document.getElementById("menu-bm-bar");
-  const btnZoomOut = document.getElementById("btn-zoom-out");
-  const btnZoomIn = document.getElementById("btn-zoom-in");
+  const mBmBar = document.getElementById("m-bm-bar");
+  const mReopen = document.getElementById("m-reopen");
+  const mTheme = document.getElementById("m-theme");
   const zoomVal = document.getElementById("zoom-val");
-  const btnDevtools = document.getElementById("btn-devtools");
   const bookmarksBar = document.getElementById("bookmarks-bar");
   const progress = document.getElementById("progress");
 
   let isLoading = false;
+  let lastActiveTabId = null;
+  let currentTheme = "system";
 
   const CHIP_COLORS = [
     "#1a73e8", "#e37400", "#1e8e3e", "#d93025",
@@ -598,87 +613,110 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     return CHIP_COLORS[Math.abs(h) % CHIP_COLORS.length];
   }
 
+  function updateScrollButtons() {
+    const overflow = tabsList.scrollWidth > tabsList.clientWidth + 2;
+    scrollLeft.classList.toggle("show", overflow);
+    scrollRight.classList.toggle("show", overflow);
+  }
+
+  tabsList.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      tabsList.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+  scrollLeft.onclick = () => { tabsList.scrollLeft -= 180; };
+  scrollRight.onclick = () => { tabsList.scrollLeft += 180; };
+  window.addEventListener("resize", updateScrollButtons);
+
+  // Double-clicking empty space in tab strip opens a new tab (like Chrome).
+  tabStrip.addEventListener("dblclick", (e) => {
+    if (e.target === tabStrip || e.target === tabsList) {
+      send({ type: "new_tab" });
+    }
+  });
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     send({ type: "navigate", url: input.value });
     input.blur();
   });
 
-  btnNewTab.addEventListener("click", () => send({ type: "new_tab" }));
-  btnBack.addEventListener("click", () => send({ type: "back" }));
-  btnForward.addEventListener("click", () => send({ type: "forward" }));
-  btnReload.addEventListener("click", () => send({ type: isLoading ? "stop" : "reload" }));
-  btnHome.addEventListener("click", () => send({ type: "home" }));
-  btnBookmark.addEventListener("click", () => send({ type: "toggle_bookmark" }));
-  btnBmToggle.addEventListener("click", () => send({ type: "toggle_bookmarks_bar" }));
-  btnMenu.addEventListener("click", () => send({ type: "toggle_menu" }));
-  menuNewTab.addEventListener("click", () => send({ type: "new_tab" }));
-  menuBmBar.addEventListener("click", () => send({ type: "toggle_bookmarks_bar" }));
-  btnZoomOut.addEventListener("click", () => send({ type: "zoom_out" }));
-  btnZoomIn.addEventListener("click", () => send({ type: "zoom_in" }));
-  zoomVal.addEventListener("click", () => send({ type: "zoom_reset" }));
-  btnDevtools.addEventListener("click", () => send({ type: "open_devtools" }));
+  btnNewTab.onclick = () => send({ type: "new_tab" });
+  btnBack.onclick = () => send({ type: "back" });
+  btnForward.onclick = () => send({ type: "forward" });
+  btnReload.onclick = () => send({ type: isLoading ? "stop" : "reload" });
+  btnHome.onclick = () => send({ type: "home" });
+  btnBookmark.onclick = () => send({ type: "toggle_bookmark" });
+  document.getElementById("btn-open-bookmarks").onclick = () => send({ type: "navigate", url: "ferrum://bookmarks" });
+  document.getElementById("btn-open-history").onclick = () => send({ type: "navigate", url: "ferrum://history" });
+  document.getElementById("btn-open-downloads").onclick = () => send({ type: "navigate", url: "ferrum://downloads" });
+  btnMenu.onclick = () => send({ type: "toggle_menu" });
+
+  document.getElementById("m-new-tab").onclick = () => send({ type: "new_tab" });
+  document.getElementById("m-dup-tab").onclick = () => send({ type: "duplicate_tab" });
+  mReopen.onclick = () => send({ type: "reopen_closed_tab" });
+  document.getElementById("m-close-others").onclick = () => send({ type: "close_other_tabs" });
+  mBmBar.onclick = () => send({ type: "toggle_bookmarks_bar" });
+  document.getElementById("m-settings").onclick = () => send({ type: "navigate", url: "ferrum://settings" });
+  mTheme.onclick = () => {
+    const order = ["system", "light", "dark"];
+    const next = order[(order.indexOf(currentTheme) + 1) % order.length];
+    send({ type: "set_theme", theme: next });
+  };
+  document.getElementById("btn-zoom-out").onclick = () => send({ type: "zoom_out" });
+  document.getElementById("btn-zoom-in").onclick = () => send({ type: "zoom_in" });
+  zoomVal.onclick = () => send({ type: "zoom_reset" });
+  document.getElementById("btn-devtools").onclick = () => send({ type: "open_devtools" });
 
   window.addEventListener("keydown", (e) => {
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    if (mod && key === "l") {
-      e.preventDefault();
-      input.focus();
-      input.select();
-    } else if (mod && key === "t") {
-      e.preventDefault();
-      send({ type: "new_tab" });
-    } else if (mod && key === "w") {
-      e.preventDefault();
-      send({ type: "close_active_tab" });
-    } else if ((mod && key === "r") || e.key === "F5") {
-      e.preventDefault();
-      send({ type: "reload" });
-    } else if (mod && key === "b") {
-      e.preventDefault();
-      send({ type: "toggle_bookmarks_bar" });
-    } else if (mod && key === "tab") {
-      e.preventDefault();
-      send({ type: e.shiftKey ? "prev_tab" : "next_tab" });
-    } else if (e.altKey && e.key === "ArrowLeft") {
-      e.preventDefault();
-      send({ type: "back" });
-    } else if (e.altKey && e.key === "ArrowRight") {
-      e.preventDefault();
-      send({ type: "forward" });
-    } else if (mod && (key === "=" || key === "+")) {
-      e.preventDefault();
-      send({ type: "zoom_in" });
-    } else if (mod && key === "-") {
-      e.preventDefault();
-      send({ type: "zoom_out" });
-    } else if (mod && key === "0") {
-      e.preventDefault();
-      send({ type: "zoom_reset" });
-    } else if (e.key === "F12") {
-      e.preventDefault();
-      send({ type: "open_devtools" });
-    }
+    if (mod && key === "l") { e.preventDefault(); input.focus(); input.select(); }
+    else if (mod && e.shiftKey && key === "t") { e.preventDefault(); send({ type: "reopen_closed_tab" }); }
+    else if (mod && e.shiftKey && key === "o") { e.preventDefault(); send({ type: "navigate", url: "ferrum://bookmarks" }); }
+    else if (mod && e.shiftKey && key === "b") { e.preventDefault(); send({ type: "toggle_bookmarks_bar" }); }
+    else if (mod && key === "t") { e.preventDefault(); send({ type: "new_tab" }); }
+    else if (mod && key === "w") { e.preventDefault(); send({ type: "close_active_tab" }); }
+    else if (mod && key === "d") { e.preventDefault(); send({ type: "toggle_bookmark" }); }
+    else if (mod && key === "h") { e.preventDefault(); send({ type: "navigate", url: "ferrum://history" }); }
+    else if (mod && key === "j") { e.preventDefault(); send({ type: "navigate", url: "ferrum://downloads" }); }
+    else if (mod && key === ",") { e.preventDefault(); send({ type: "navigate", url: "ferrum://settings" }); }
+    else if (mod && key === "b") { e.preventDefault(); send({ type: "toggle_bookmarks_bar" }); }
+    else if ((mod && key === "r") || e.key === "F5") { e.preventDefault(); send({ type: "reload" }); }
+    else if (mod && key === "tab") { e.preventDefault(); send({ type: e.shiftKey ? "prev_tab" : "next_tab" }); }
+    else if (mod && key >= "1" && key <= "9") { e.preventDefault(); send({ type: "select_tab_index", index: Number(key) }); }
+    else if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); send({ type: "back" }); }
+    else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); send({ type: "forward" }); }
+    else if (mod && (key === "=" || key === "+")) { e.preventDefault(); send({ type: "zoom_in" }); }
+    else if (mod && key === "-") { e.preventDefault(); send({ type: "zoom_out" }); }
+    else if (mod && key === "0") { e.preventDefault(); send({ type: "zoom_reset" }); }
+    else if (e.key === "F12") { e.preventDefault(); send({ type: "open_devtools" }); }
   });
 
-  function renderTabs(tabs) {
+  function renderTabs(tabs, activeId) {
     tabsList.innerHTML = "";
     const activeIdx = tabs.findIndex((t) => t.active);
+    const compact = tabs.length >= 6;
+    tabCount.textContent = String(tabs.length);
+
     tabs.forEach((tab, idx) => {
       const el = document.createElement("div");
-      el.className = "tab" + (tab.active ? " active" : "") + (idx === activeIdx - 1 ? " before-active" : "");
+      el.className = "tab"
+        + (tab.active ? " active" : "")
+        + (compact ? " compact" : "")
+        + (idx === activeIdx - 1 ? " before-active" : "");
       el.title = tab.title || "New Tab";
 
       if (tab.loading) {
-        const spinner = document.createElement("span");
-        spinner.className = "tab-spinner";
-        el.appendChild(spinner);
+        const sp = document.createElement("span");
+        sp.className = "tab-spinner";
+        el.appendChild(sp);
       } else {
-        const icon = document.createElement("span");
-        icon.className = "tab-icon" + (tab.is_home ? " home" : "");
-        icon.textContent = tab.initial || "F";
-        el.appendChild(icon);
+        const ic = document.createElement("span");
+        ic.className = "tab-icon" + (tab.is_internal ? " internal" : "");
+        ic.textContent = tab.initial || "F";
+        el.appendChild(ic);
       }
 
       const title = document.createElement("span");
@@ -689,63 +727,86 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       const close = document.createElement("button");
       close.type = "button";
       close.className = "tab-close";
-      close.title = "Close tab";
+      close.title = "Close tab (Ctrl+W)";
       close.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-      close.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        send({ type: "close_tab", id: tab.id });
-      });
+      close.onclick = (ev) => { ev.stopPropagation(); send({ type: "close_tab", id: tab.id }); };
       el.appendChild(close);
 
-      el.addEventListener("click", () => {
-        if (!tab.active) send({ type: "select_tab", id: tab.id });
-      });
+      el.onclick = () => { if (!tab.active) send({ type: "select_tab", id: tab.id }); };
       el.addEventListener("auxclick", (ev) => {
-        if (ev.button === 1) {
-          ev.preventDefault();
-          send({ type: "close_tab", id: tab.id });
-        }
+        if (ev.button === 1) { ev.preventDefault(); send({ type: "close_tab", id: tab.id }); }
       });
 
       tabsList.appendChild(el);
+      if (tab.active && activeId !== lastActiveTabId) {
+        requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", inline: "nearest" }));
+      }
     });
+    lastActiveTabId = activeId;
+    requestAnimationFrame(updateScrollButtons);
   }
 
-  function renderBookmarks(bookmarks) {
+  function renderBookmarks(items, folders) {
     bookmarksBar.innerHTML = "";
-    (bookmarks || []).forEach((bm) => {
+    (items || []).forEach((bm) => {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "bm-chip";
       chip.title = bm.url;
-
       const dot = document.createElement("span");
       dot.className = "bm-dot";
-      const letter = (bm.title || "W").trim().charAt(0).toUpperCase();
-      dot.textContent = letter;
+      dot.textContent = (bm.title || "W").trim().charAt(0).toUpperCase();
       dot.style.background = colorForLabel(bm.title || bm.url);
-
       const label = document.createElement("span");
       label.className = "bm-chip-label";
       label.textContent = bm.title;
-
-      chip.appendChild(dot);
-      chip.appendChild(label);
-      chip.addEventListener("click", () => send({ type: "navigate", url: bm.url }));
+      chip.append(dot, label);
+      chip.onclick = () => send({ type: "navigate", url: bm.url });
       bookmarksBar.appendChild(chip);
     });
+
+    const extraFolders = (folders || []).filter((f) => f !== "Bookmarks Bar");
+    if (extraFolders.length) {
+      const sep = document.createElement("span");
+      sep.className = "bm-sep";
+      bookmarksBar.appendChild(sep);
+      extraFolders.forEach((f) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "bm-chip folder";
+        chip.title = "Open folder in Bookmarks Manager";
+        chip.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg><span class="bm-chip-label"></span>';
+        chip.querySelector(".bm-chip-label").textContent = f;
+        chip.onclick = () => send({ type: "navigate", url: "ferrum://bookmarks" });
+        bookmarksBar.appendChild(chip);
+      });
+    }
+
+    const manage = document.createElement("button");
+    manage.type = "button";
+    manage.className = "bm-chip folder";
+    manage.style.marginLeft = "auto";
+    manage.textContent = "+ Customize";
+    manage.title = "Open Bookmark Manager";
+    manage.onclick = () => send({ type: "navigate", url: "ferrum://bookmarks" });
+    bookmarksBar.appendChild(manage);
   }
 
   window.__updateToolbarState = (state) => {
+    currentTheme = state.theme || "system";
+    document.documentElement.dataset.theme = currentTheme;
+    mTheme.textContent = "Theme: " + currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1);
+
     isLoading = !!state.loading;
     if (document.activeElement !== input) {
       input.value = state.display_url || "";
     }
+    input.placeholder = "Search " + (state.search_engine_name || "the web") + " or type a URL";
 
     btnBack.disabled = !state.can_go_back;
     btnForward.disabled = !state.can_go_forward;
+    mReopen.disabled = !state.can_reopen_tab;
 
-    // Reload / Stop toggle icon
     if (isLoading) {
       btnReload.title = "Stop loading";
       reloadIcon.innerHTML = '<path d="M18 6 6 18M6 6l12 12"/>';
@@ -754,11 +815,14 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       reloadIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>';
     }
 
-    // Site security badge inside omnibox
     if (state.is_home) {
       siteBadge.className = "site-badge";
       siteBadge.title = "Search";
       siteBadge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    } else if (state.is_internal) {
+      siteBadge.className = "site-badge internal";
+      siteBadge.title = "Ferrum internal page";
+      siteBadge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Ferrum</span>';
     } else if (state.is_secure) {
       siteBadge.className = "site-badge secure";
       siteBadge.title = "Connection is secure (HTTPS)";
@@ -769,266 +833,22 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       siteBadge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
     }
 
-    // Bookmark star
-    btnBookmark.disabled = !!state.is_home;
+    btnBookmark.disabled = !!state.is_internal;
     btnBookmark.classList.toggle("bookmarked", !!state.is_bookmarked);
     starIcon.setAttribute("fill", state.is_bookmarked ? "currentColor" : "none");
 
-    // Bars & controls
     bookmarksBar.classList.toggle("open", !!state.show_bookmarks_bar);
-    btnBmToggle.classList.toggle("toggled", !!state.show_bookmarks_bar);
-    menuBmBar.classList.toggle("active", !!state.show_bookmarks_bar);
+    mBmBar.classList.toggle("active", !!state.show_bookmarks_bar);
     menuStrip.classList.toggle("open", !!state.menu_open);
     btnMenu.classList.toggle("toggled", !!state.menu_open);
     zoomVal.textContent = (state.zoom_percent || 100) + "%";
     progress.classList.toggle("active", isLoading);
 
-    renderTabs(state.tabs || []);
-    renderBookmarks(state.bookmarks || []);
+    renderTabs(state.tabs || [], state.active_tab_id);
+    renderBookmarks(state.bar_bookmarks || [], state.folders || []);
   };
 
   send({ type: "ready" });
-</script>
-</body>
-</html>
-"##;
-
-/// Built-in New Tab page styled like Chrome/Firefox, adapting to system Light/Dark mode.
-pub const HOME_PAGE_HTML: &str = r##"<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>New Tab</title>
-<style>
-  :root {
-    --bg: #ffffff;
-    --surface: #f1f3f4;
-    --surface-hover: #e8eaed;
-    --search-bg: #ffffff;
-    --border: #dadce0;
-    --text: #202124;
-    --muted: #5f6368;
-    --shadow: 0 1px 6px rgba(32, 33, 36, 0.16);
-    --shadow-hover: 0 2px 10px rgba(32, 33, 36, 0.22);
-    --accent: #1a73e8;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #202124;
-      --surface: #303134;
-      --surface-hover: #3c4043;
-      --search-bg: #303134;
-      --border: #3c4043;
-      --text: #e8eaed;
-      --muted: #9aa0a6;
-      --shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
-      --shadow-hover: 0 2px 12px rgba(0, 0, 0, 0.5);
-      --accent: #8ab4f8;
-    }
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    min-height: 100vh;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 20px 80px;
-  }
-
-  .wrap {
-    width: 100%;
-    max-width: 580px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .logo {
-    font-size: 56px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    margin-bottom: 30px;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    user-select: none;
-  }
-  .logo .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--accent);
-    display: inline-block;
-    margin-top: 22px;
-  }
-
-  .search-box {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 46px;
-    padding: 0 18px;
-    background: var(--search-bg);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    box-shadow: var(--shadow);
-    margin-bottom: 38px;
-    transition: box-shadow 0.15s, border-color 0.15s;
-  }
-  .search-box:hover,
-  .search-box:focus-within {
-    box-shadow: var(--shadow-hover);
-    border-color: transparent;
-  }
-  .search-icon {
-    color: var(--muted);
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-  .search-box input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: var(--text);
-    font-size: 15px;
-    width: 100%;
-  }
-  .search-box input::placeholder { color: var(--muted); }
-
-  .shortcuts {
-    width: 100%;
-    max-width: 480px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-
-  .tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 6px;
-    border-radius: 10px;
-    text-decoration: none;
-    color: var(--text);
-    transition: background 0.15s;
-  }
-  .tile:hover {
-    background: var(--hover, var(--surface));
-  }
-  .tile-circle {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--surface);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 19px;
-    font-weight: 700;
-    color: #fff;
-    transition: transform 0.15s;
-  }
-  .tile:hover .tile-circle {
-    transform: translateY(-1px);
-  }
-  .tile-label {
-    font-size: 12.5px;
-    color: var(--text);
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .c-google { background: #4285f4; }
-  .c-youtube { background: #e52d27; }
-  .c-github { background: #24292e; }
-  .c-wiki { background: #5f6368; }
-  .c-reddit { background: #ff4500; }
-  .c-ddg { background: #de5833; }
-  .c-mdn { background: #1a73e8; }
-  .c-rust { background: #b7410e; }
-
-  @media (max-width: 460px) {
-    .shortcuts { grid-template-columns: repeat(2, 1fr); }
-    .logo { font-size: 42px; }
-  }
-</style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="logo">Ferrum<span class="dot"></span></div>
-
-    <form class="search-box" id="home-search">
-      <span class="search-icon">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      </span>
-      <input id="q" type="text" placeholder="Search DuckDuckGo or type a URL" autocomplete="off" autofocus />
-    </form>
-
-    <div class="shortcuts">
-      <a class="tile" href="https://www.google.com/">
-        <div class="tile-circle c-google">G</div>
-        <span class="tile-label">Google</span>
-      </a>
-      <a class="tile" href="https://www.youtube.com/">
-        <div class="tile-circle c-youtube">&#9654;</div>
-        <span class="tile-label">YouTube</span>
-      </a>
-      <a class="tile" href="https://github.com/">
-        <div class="tile-circle c-github">GH</div>
-        <span class="tile-label">GitHub</span>
-      </a>
-      <a class="tile" href="https://en.wikipedia.org/">
-        <div class="tile-circle c-wiki">W</div>
-        <span class="tile-label">Wikipedia</span>
-      </a>
-      <a class="tile" href="https://www.reddit.com/">
-        <div class="tile-circle c-reddit">R</div>
-        <span class="tile-label">Reddit</span>
-      </a>
-      <a class="tile" href="https://duckduckgo.com/">
-        <div class="tile-circle c-ddg">D</div>
-        <span class="tile-label">DuckDuckGo</span>
-      </a>
-      <a class="tile" href="https://developer.mozilla.org/">
-        <div class="tile-circle c-mdn">M</div>
-        <span class="tile-label">MDN Docs</span>
-      </a>
-      <a class="tile" href="https://www.rust-lang.org/">
-        <div class="tile-circle c-rust">Rs</div>
-        <span class="tile-label">Rust</span>
-      </a>
-    </div>
-  </div>
-
-<script>
-  document.getElementById("home-search").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const raw = document.getElementById("q").value.trim();
-    if (!raw) return;
-    if (raw.startsWith("http://") || raw.startsWith("https://")) {
-      window.location.href = raw;
-    } else if (/^localhost(:\d+|\/|$)/i.test(raw) || raw.startsWith("127.0.0.1")) {
-      window.location.href = "http://" + raw;
-    } else if (!/\s/.test(raw) && raw.includes(".")) {
-      window.location.href = "https://" + raw;
-    } else {
-      window.location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(raw);
-    }
-  });
 </script>
 </body>
 </html>
