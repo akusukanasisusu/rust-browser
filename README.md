@@ -2,6 +2,14 @@
 
 A lightweight desktop web browser built with **Rust**, [`tao`](https://crates.io/crates/tao) (windowing), and [`wry`](https://crates.io/crates/wry) (cross-platform OS WebView bindings).
 
+## Download (Windows)
+
+Grab the latest pre-built Windows executable directly from GitHub Releases:
+
+- **[Download `ferrum-browser-windows-x86_64.exe`](https://github.com/akusukanasisusu/rust-browser/releases/latest)**
+
+Requires Windows 10/11 (Microsoft Edge WebView2 Runtime is built in).
+
 ## Features
 
 - **Real Web Rendering**: Uses the native OS WebView (WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux) to render modern HTML, CSS, and JavaScript.
