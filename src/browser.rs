@@ -450,13 +450,16 @@ impl BookmarkStore {
     }
 
     pub fn update(&mut self, id: u64, title: &str, url: &str, folder: &str) -> bool {
+        let clean_url = url.trim();
+        if !clean_url.is_empty() && canonical_internal_url(clean_url).is_some() {
+            return false;
+        }
         let Some(bm) = self.items.iter_mut().find(|b| b.id == id) else {
             return false;
         };
         if !title.trim().is_empty() {
             bm.title = title.trim().to_string();
         }
-        let clean_url = url.trim();
         if !clean_url.is_empty() {
             bm.url = if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
                 clean_url.to_string()
@@ -484,14 +487,34 @@ impl BookmarkStore {
     }
 
     pub fn move_item(&mut self, id: u64, delta: i32) -> bool {
-        let Some(pos) = self.items.iter().position(|b| b.id == id) else {
+        self.move_item_in_folder(id, delta, None)
+    }
+
+    pub fn move_item_in_folder(&mut self, id: u64, delta: i32, folder_filter: Option<&str>) -> bool {
+        let matching_indices: Vec<usize> = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| match folder_filter {
+                Some(folder) if !folder.is_empty() && folder != "ALL" => b.folder == folder,
+                _ => true,
+            })
+            .map(|(i, _)| i)
+            .collect();
+
+        let Some(local_pos) = matching_indices
+            .iter()
+            .position(|&idx| self.items[idx].id == id)
+        else {
             return false;
         };
-        let target = pos as i32 + delta;
-        if target < 0 || target >= self.items.len() as i32 {
+        let target_local = local_pos as i32 + delta;
+        if target_local < 0 || target_local >= matching_indices.len() as i32 {
             return false;
         }
-        self.items.swap(pos, target as usize);
+        let from_idx = matching_indices[local_pos];
+        let to_idx = matching_indices[target_local as usize];
+        self.items.swap(from_idx, to_idx);
         true
     }
 
@@ -577,7 +600,9 @@ impl ShortcutStore {
         if clean_url.is_empty() {
             return;
         }
-        let full_url = if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
+        let full_url = if let Some(internal) = canonical_internal_url(clean_url) {
+            internal.to_string()
+        } else if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
             clean_url.to_string()
         } else {
             format!("https://{clean_url}")
@@ -652,14 +677,18 @@ impl HistoryLog {
         }
     }
 
-    pub fn update_title_for_url(&mut self, url: &str, title: &str) {
+    pub fn update_title_for_url(&mut self, url: &str, title: &str) -> bool {
         let clean = title.trim();
         if clean.is_empty() || is_internal_url(url) {
-            return;
+            return false;
         }
         if let Some(entry) = self.entries.iter_mut().find(|e| e.url == url) {
-            entry.title = clean.to_string();
+            if entry.title != clean {
+                entry.title = clean.to_string();
+                return true;
+            }
         }
+        false
     }
 
     pub fn delete(&mut self, id: u64) {
@@ -775,9 +804,18 @@ pub fn load_json<T: for<'de> Deserialize<'de> + Default>(filename: &str) -> T {
 }
 
 pub fn save_json<T: Serialize>(filename: &str, value: &T) {
-    let path = data_dir().join(filename);
+    let dir = data_dir();
+    let path = dir.join(filename);
+    let tmp = dir.join(format!("{filename}.tmp"));
     if let Ok(json) = serde_json::to_string_pretty(value) {
-        let _ = fs::write(path, json);
+        if fs::write(&tmp, &json).is_ok() {
+            if fs::rename(&tmp, &path).is_err() {
+                let _ = fs::remove_file(&tmp);
+                let _ = fs::write(&path, &json);
+            }
+        } else {
+            let _ = fs::write(&path, &json);
+        }
     }
 }
 
@@ -931,5 +969,33 @@ mod tests {
         assert_eq!(icon_label_for_url("https://www.github.com"), "G");
         assert_eq!(clamp_zoom(0.1), 0.5);
         assert_eq!(clamp_zoom(4.0), 2.0);
+    }
+
+    #[test]
+    fn bookmark_update_rejects_internal_and_moves_in_folder() {
+        let mut store = BookmarkStore::default();
+        let a = store.add("Alpha", "https://alpha.example", "Work").unwrap();
+        let b = store.add("Beta", "https://beta.example", "Reading List").unwrap();
+        let c = store.add("Gamma", "https://gamma.example", "Work").unwrap();
+        assert!(!store.update(a, "Home", HOME_URL, "Work"));
+        assert!(store.move_item_in_folder(c, -1, Some("Work")));
+        let work_ids: Vec<u64> = store
+            .list()
+            .iter()
+            .filter(|bm| bm.folder == "Work")
+            .map(|bm| bm.id)
+            .collect();
+        let pos_c = work_ids.iter().position(|&id| id == c).unwrap();
+        let pos_a = work_ids.iter().position(|&id| id == a).unwrap();
+        assert!(pos_c < pos_a);
+        assert!(store.list().iter().any(|bm| bm.id == b));
+    }
+
+    #[test]
+    fn shortcut_preserves_internal_urls() {
+        let mut shortcuts = ShortcutStore::default();
+        shortcuts.add("Bookmarks", "chrome://bookmarks");
+        let last = shortcuts.items.last().unwrap();
+        assert_eq!(last.url, BOOKMARKS_URL);
     }
 }

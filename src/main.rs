@@ -6,12 +6,13 @@ mod ui;
 
 use browser::{
     clamp_zoom, data_dir, downloads_dir, icon_label_for_url, internal_page_title, is_internal_url,
-    is_secure_url, load_json, normalize_input_with_engine, save_json, BookmarkStore,
-    BrowserSettings, DownloadStore, History, HistoryLog, InternalPageState, SearchEngine,
-    ShortcutStore, TabInfo, ThemeMode, ToolbarState, BOOKMARKS_URL, DOWNLOADS_URL, HISTORY_URL,
-    HOME_URL, SETTINGS_URL,
+    is_secure_url, load_json, normalize_input_with_engine, now_unix_secs, save_json,
+    BookmarkStore, BrowserSettings, DownloadStore, History, HistoryLog, InternalPageState,
+    SearchEngine, ShortcutStore, TabInfo, ThemeMode, ToolbarState, BOOKMARKS_URL, DOWNLOADS_URL,
+    HISTORY_URL, HOME_URL, SETTINGS_URL,
 };
 use serde::Deserialize;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
@@ -62,7 +63,12 @@ enum PageCommand {
     AddBookmark { title: String, url: String, folder: String },
     UpdateBookmark { id: u64, title: String, url: String, folder: String },
     DeleteBookmark { id: u64 },
-    MoveBookmark { id: u64, delta: i32 },
+    MoveBookmark {
+        id: u64,
+        delta: i32,
+        #[serde(default)]
+        folder: Option<String>,
+    },
     AddFolder { name: String },
     DeleteFolder { name: String },
     ImportBookmarks { json: String },
@@ -76,6 +82,8 @@ enum PageCommand {
         theme: ThemeMode,
         search_engine: SearchEngine,
         show_bookmarks_bar: bool,
+        #[serde(default)]
+        home_url: Option<String>,
     },
 }
 
@@ -111,6 +119,23 @@ fn content_rect(width: f64, total_height: f64, top_offset: f64) -> Rect {
     Rect {
         position: LogicalPosition::new(0.0, top_offset).into(),
         size: WryLogicalSize::new(width.max(1.0), (total_height - top_offset).max(1.0)).into(),
+    }
+}
+
+static DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn unique_fallback_download_path() -> std::path::PathBuf {
+    let seq = DOWNLOAD_SEQ.fetch_add(1, Ordering::Relaxed);
+    downloads_dir().join(format!("download-{}-{seq}", now_unix_secs()))
+}
+
+fn push_toast(tab: &TabEntry, message: &str, is_error: bool) {
+    if !is_internal_url(tab.history.current()) {
+        return;
+    }
+    if let Ok(msg_json) = serde_json::to_string(message) {
+        let script = format!("window.__showToast && window.__showToast({msg_json}, {is_error});");
+        let _ = tab.webview.evaluate_script(&script);
     }
 }
 
@@ -179,7 +204,7 @@ fn create_tab(
         })
         .with_download_started_handler(move |url, path| {
             if path.as_os_str().is_empty() {
-                *path = downloads_dir().join("download");
+                *path = unique_fallback_download_path();
             }
             let p = path.to_string_lossy().to_string();
             let _ = dl_start_proxy.send_event(BrowserEvent::DownloadStarted(url, p));
@@ -369,11 +394,13 @@ fn navigate_active_tab(
     let internal = is_internal_url(&target);
     tab.loading = !internal;
     tab.ignore_next_load_event = !internal;
-    load_target(&tab.webview, &target);
     if let Some(title) = internal_page_title(&target) {
         tab.title = title.to_string();
         update_window_title(window, &tab.title);
+    } else {
+        tab.title = String::new();
     }
+    load_target(&tab.webview, &target);
 }
 
 fn main() -> wry::Result<()> {
@@ -582,8 +609,14 @@ fn main() -> wry::Result<()> {
                         ToolbarCommand::CloseOtherTabs => {
                             for t in tabs.iter() {
                                 if t.id != active_tab_id {
-                                    closed_tabs.push(t.history.current().to_string());
+                                    let url = t.history.current().to_string();
+                                    if url != HOME_URL {
+                                        closed_tabs.push(url);
+                                    }
                                 }
+                            }
+                            while closed_tabs.len() > 25 {
+                                closed_tabs.remove(0);
                             }
                             tabs.retain(|t| t.id == active_tab_id);
                             let (w, h) = current_logical_size(&window);
@@ -700,8 +733,8 @@ fn main() -> wry::Result<()> {
                             save_json("bookmarks.json", &bookmarks);
                             push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
-                        PageCommand::MoveBookmark { id, delta } => {
-                            bookmarks.move_item(id, delta);
+                        PageCommand::MoveBookmark { id, delta, folder } => {
+                            bookmarks.move_item_in_folder(id, delta, folder.as_deref());
                             save_json("bookmarks.json", &bookmarks);
                             push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
@@ -716,9 +749,19 @@ fn main() -> wry::Result<()> {
                             push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::ImportBookmarks { json } => {
-                            if bookmarks.import_json(&json).is_ok() {
-                                save_json("bookmarks.json", &bookmarks);
-                                push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            match bookmarks.import_json(&json) {
+                                Ok(count) => {
+                                    save_json("bookmarks.json", &bookmarks);
+                                    push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                                    if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
+                                        push_toast(tab, &format!("Imported {count} bookmark(s)"), false);
+                                    }
+                                }
+                                Err(err) => {
+                                    if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
+                                        push_toast(tab, &err, true);
+                                    }
+                                }
                             }
                         }
                         PageCommand::ResetBookmarks => {
@@ -750,10 +793,21 @@ fn main() -> wry::Result<()> {
                             downloads.clear();
                             push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
-                        PageCommand::UpdateSettings { theme, search_engine, show_bookmarks_bar } => {
+                        PageCommand::UpdateSettings {
+                            theme,
+                            search_engine,
+                            show_bookmarks_bar,
+                            home_url,
+                        } => {
                             settings.theme = theme;
                             settings.search_engine = search_engine;
                             settings.show_bookmarks_bar = show_bookmarks_bar;
+                            if let Some(home) = home_url {
+                                let trimmed = home.trim();
+                                if !trimmed.is_empty() {
+                                    settings.home_url = normalize_input_with_engine(trimmed, settings.search_engine);
+                                }
+                            }
                             save_json("settings.json", &settings);
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
@@ -765,11 +819,15 @@ fn main() -> wry::Result<()> {
                 }
                 BrowserEvent::PageStarted(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
+                        let prev_url = tab.history.current().to_string();
                         if tab.ignore_next_load_event {
                             tab.ignore_next_load_event = false;
                             tab.history.replace_current(url.clone());
                         } else {
                             tab.history.push(url.clone());
+                        }
+                        if prev_url != url {
+                            tab.title = String::new();
                         }
                         tab.loading = true;
                         history_log.record(&tab.title, &url);
@@ -787,6 +845,7 @@ fn main() -> wry::Result<()> {
                     push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
                 }
                 BrowserEvent::TitleChanged(tab_id, title) => {
+                    let mut history_updated = false;
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
                         let clean = title.trim();
                         tab.title = if clean.is_empty() {
@@ -794,10 +853,14 @@ fn main() -> wry::Result<()> {
                         } else {
                             clean.to_string()
                         };
-                        history_log.update_title_for_url(tab.history.current(), &tab.title);
+                        history_updated = history_log.update_title_for_url(tab.history.current(), &tab.title);
                         if tab.id == active_tab_id {
                             update_window_title(&window, &tab.title);
                         }
+                    }
+                    if history_updated {
+                        save_json("history.json", &history_log);
+                        push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
                     }
                     push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
                 }
