@@ -5,11 +5,12 @@ mod pages;
 mod ui;
 
 use browser::{
-    clamp_zoom, data_dir, downloads_dir, icon_label_for_url, internal_page_title, is_internal_url,
-    is_secure_url, load_json, normalize_input_with_engine, now_unix_secs, save_json,
-    BookmarkStore, BrowserSettings, DownloadStore, History, HistoryLog, InternalPageState,
-    SearchEngine, ShortcutStore, TabInfo, ThemeMode, ToolbarState, BOOKMARKS_URL, DOWNLOADS_URL,
-    HISTORY_URL, HOME_URL, SETTINGS_URL,
+    clamp_zoom, data_dir, detect_system_palette, downloads_dir, icon_label_for_url,
+    internal_page_title, is_internal_url, is_secure_url, load_json, normalize_input_with_engine,
+    now_unix_secs, save_json, BookmarkStore, BrowserSettings, DownloadStore, FontFamily, History,
+    HistoryLog, InternalPageState, SearchEngine, ShortcutStore, SystemPalette, TabInfo, ThemeMode,
+    ToolbarState, UiDensity, WallpaperPreset, BOOKMARKS_URL, DOWNLOADS_URL, HISTORY_URL, HOME_URL,
+    SETTINGS_URL,
 };
 use serde::Deserialize;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -78,12 +79,33 @@ enum PageCommand {
     DeleteHistory { id: u64 },
     ClearHistory,
     ClearDownloads,
+    RefreshPalette,
     UpdateSettings {
         theme: ThemeMode,
         search_engine: SearchEngine,
         show_bookmarks_bar: bool,
         #[serde(default)]
         home_url: Option<String>,
+        #[serde(default)]
+        default_zoom: Option<f64>,
+        #[serde(default)]
+        adaptive_theme: Option<bool>,
+        #[serde(default)]
+        accent_color: Option<String>,
+        #[serde(default)]
+        glass_blur: Option<u32>,
+        #[serde(default)]
+        glass_opacity: Option<u32>,
+        #[serde(default)]
+        density: Option<UiDensity>,
+        #[serde(default)]
+        font_family: Option<FontFamily>,
+        #[serde(default)]
+        start_page_bg: Option<WallpaperPreset>,
+        #[serde(default)]
+        custom_bg_url: Option<String>,
+        #[serde(default)]
+        show_quick_links: Option<bool>,
     },
 }
 
@@ -277,6 +299,7 @@ fn push_toolbar_state(
     active_tab_id: u64,
     bookmarks: &BookmarkStore,
     settings: &BrowserSettings,
+    system_palette: &SystemPalette,
     menu_open: bool,
     closed_tabs: &[String],
 ) {
@@ -331,6 +354,11 @@ fn push_toolbar_state(
         show_bookmarks_bar: settings.show_bookmarks_bar,
         menu_open,
         theme: settings.theme,
+        palette: settings.effective_palette(system_palette),
+        glass_blur: settings.clamped_blur(),
+        glass_opacity: settings.clamped_opacity(),
+        density: settings.density,
+        font_stack: settings.font_family.css_stack().to_string(),
         search_engine_name: settings.search_engine.name().to_string(),
         zoom_percent: (active.zoom * 100.0).round() as u32,
         can_reopen_tab: !closed_tabs.is_empty(),
@@ -345,9 +373,11 @@ fn push_toolbar_state(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn push_internal_state_to_tab(
     tab: &TabEntry,
     settings: &BrowserSettings,
+    system_palette: &SystemPalette,
     bookmarks: &BookmarkStore,
     shortcuts: &ShortcutStore,
     history_log: &HistoryLog,
@@ -358,6 +388,8 @@ fn push_internal_state_to_tab(
     }
     let state = InternalPageState {
         settings: settings.clone(),
+        palette: settings.effective_palette(system_palette),
+        font_stack: settings.font_family.css_stack().to_string(),
         bookmarks: bookmarks.list().to_vec(),
         folders: bookmarks.folders().to_vec(),
         shortcuts: shortcuts.items.clone(),
@@ -370,16 +402,26 @@ fn push_internal_state_to_tab(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn push_internal_state_all(
     tabs: &[TabEntry],
     settings: &BrowserSettings,
+    system_palette: &SystemPalette,
     bookmarks: &BookmarkStore,
     shortcuts: &ShortcutStore,
     history_log: &HistoryLog,
     downloads: &DownloadStore,
 ) {
     for tab in tabs {
-        push_internal_state_to_tab(tab, settings, bookmarks, shortcuts, history_log, downloads);
+        push_internal_state_to_tab(
+            tab,
+            settings,
+            system_palette,
+            bookmarks,
+            shortcuts,
+            history_log,
+            downloads,
+        );
     }
 }
 
@@ -408,6 +450,7 @@ fn main() -> wry::Result<()> {
     let proxy = event_loop.create_proxy();
 
     let mut settings: BrowserSettings = load_json("settings.json");
+    let mut system_palette: SystemPalette = detect_system_palette();
     let mut bookmarks: BookmarkStore = load_json("bookmarks.json");
     bookmarks.ensure_ids();
     let mut shortcuts: ShortcutStore = load_json("shortcuts.json");
@@ -543,7 +586,7 @@ fn main() -> wry::Result<()> {
                             if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
                                 bookmarks.toggle(&tab.title, tab.history.current());
                                 save_json("bookmarks.json", &bookmarks);
-                                push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                                push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                             }
                         }
                         ToolbarCommand::ToggleBookmarksBar => {
@@ -552,7 +595,7 @@ fn main() -> wry::Result<()> {
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         ToolbarCommand::ToggleMenu => {
                             menu_open = !menu_open;
@@ -563,7 +606,7 @@ fn main() -> wry::Result<()> {
                         ToolbarCommand::SetTheme { theme } => {
                             settings.theme = theme;
                             save_json("settings.json", &settings);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         ToolbarCommand::NewTab => {
                             let (w, h) = current_logical_size(&window);
@@ -694,7 +737,7 @@ fn main() -> wry::Result<()> {
                             }
                         }
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
                 }
                 BrowserEvent::Page(tab_id, cmd) => {
                     // Only honor privileged internal page IPC when the tab is actually on an internal page.
@@ -710,7 +753,7 @@ fn main() -> wry::Result<()> {
                     match cmd {
                         PageCommand::PageReady => {
                             if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
-                                push_internal_state_to_tab(tab, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                                push_internal_state_to_tab(tab, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                             }
                         }
                         PageCommand::PageNavigate { url } => {
@@ -721,38 +764,38 @@ fn main() -> wry::Result<()> {
                         PageCommand::AddBookmark { title, url, folder } => {
                             bookmarks.add(&title, &url, &folder);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::UpdateBookmark { id, title, url, folder } => {
                             bookmarks.update(id, &title, &url, &folder);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::DeleteBookmark { id } => {
                             bookmarks.delete(id);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::MoveBookmark { id, delta, folder } => {
                             bookmarks.move_item_in_folder(id, delta, folder.as_deref());
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::AddFolder { name } => {
                             bookmarks.add_folder(&name);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::DeleteFolder { name } => {
                             bookmarks.delete_folder(&name);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::ImportBookmarks { json } => {
                             match bookmarks.import_json(&json) {
                                 Ok(count) => {
                                     save_json("bookmarks.json", &bookmarks);
-                                    push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                                     if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
                                         push_toast(tab, &format!("Imported {count} bookmark(s)"), false);
                                     }
@@ -767,37 +810,54 @@ fn main() -> wry::Result<()> {
                         PageCommand::ResetBookmarks => {
                             bookmarks = BookmarkStore::default();
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::AddShortcut { title, url } => {
                             shortcuts.add(&title, &url);
                             save_json("shortcuts.json", &shortcuts);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::DeleteShortcut { id } => {
                             shortcuts.delete(id);
                             save_json("shortcuts.json", &shortcuts);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::DeleteHistory { id } => {
                             history_log.delete(id);
                             save_json("history.json", &history_log);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::ClearHistory => {
                             history_log.clear();
                             save_json("history.json", &history_log);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                         PageCommand::ClearDownloads => {
                             downloads.clear();
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                        }
+                        PageCommand::RefreshPalette => {
+                            system_palette = detect_system_palette();
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
+                                push_toast(tab, &format!("Synced theme ({})", system_palette.accent), false);
+                            }
                         }
                         PageCommand::UpdateSettings {
                             theme,
                             search_engine,
                             show_bookmarks_bar,
                             home_url,
+                            default_zoom,
+                            adaptive_theme,
+                            accent_color,
+                            glass_blur,
+                            glass_opacity,
+                            density,
+                            font_family,
+                            start_page_bg,
+                            custom_bg_url,
+                            show_quick_links,
                         } => {
                             settings.theme = theme;
                             settings.search_engine = search_engine;
@@ -808,14 +868,49 @@ fn main() -> wry::Result<()> {
                                     settings.home_url = normalize_input_with_engine(trimmed, settings.search_engine);
                                 }
                             }
+                            if let Some(z) = default_zoom {
+                                settings.default_zoom = clamp_zoom(z);
+                            }
+                            if let Some(a) = adaptive_theme {
+                                settings.adaptive_theme = a;
+                                if a {
+                                    system_palette = detect_system_palette();
+                                }
+                            }
+                            if let Some(c) = accent_color {
+                                if browser::parse_hex_rgb(&c).is_some() {
+                                    settings.accent_color = c.trim().to_string();
+                                }
+                            }
+                            if let Some(b) = glass_blur {
+                                settings.glass_blur = b.clamp(8, 56);
+                            }
+                            if let Some(o) = glass_opacity {
+                                settings.glass_opacity = o.clamp(16, 85);
+                            }
+                            if let Some(d) = density {
+                                settings.density = d;
+                            }
+                            if let Some(f) = font_family {
+                                settings.font_family = f;
+                            }
+                            if let Some(bg) = start_page_bg {
+                                settings.start_page_bg = bg;
+                            }
+                            if let Some(url) = custom_bg_url {
+                                settings.custom_bg_url = url.trim().to_string();
+                            }
+                            if let Some(ql) = show_quick_links {
+                                settings.show_quick_links = ql;
+                            }
                             save_json("settings.json", &settings);
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
-                            push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                         }
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
                 }
                 BrowserEvent::PageStarted(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
@@ -833,7 +928,7 @@ fn main() -> wry::Result<()> {
                         history_log.record(&tab.title, &url);
                         save_json("history.json", &history_log);
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
                 }
                 BrowserEvent::PageFinished(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
@@ -842,7 +937,7 @@ fn main() -> wry::Result<()> {
                         history_log.record(&tab.title, &url);
                         save_json("history.json", &history_log);
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
                 }
                 BrowserEvent::TitleChanged(tab_id, title) => {
                     let mut history_updated = false;
@@ -860,17 +955,17 @@ fn main() -> wry::Result<()> {
                     }
                     if history_updated {
                         save_json("history.json", &history_log);
-                        push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                        push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
                 }
                 BrowserEvent::DownloadStarted(url, path) => {
                     downloads.start(&url, &path);
-                    push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                 }
                 BrowserEvent::DownloadFinished(url, path, success) => {
                     downloads.finish(&url, path.as_deref(), success);
-                    push_internal_state_all(&tabs, &settings, &bookmarks, &shortcuts, &history_log, &downloads);
+                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
                 }
             },
             _ => {}
