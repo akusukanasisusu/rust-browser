@@ -1,139 +1,162 @@
-/// Shared CSS variables and base styling for Chrome-like internal `ferrum://` pages.
+/// Shared macOS Liquid Glass CSS variables and base styling for `ferrum://` pages.
 const SHARED_CSS: &str = r##"
   :root {
-    --bg: #f8f9fa;
-    --page-bg: #ffffff;
-    --card: #ffffff;
-    --surface: #f1f3f4;
-    --hover: rgba(60, 64, 67, 0.08);
-    --border: #dadce0;
-    --text: #202124;
-    --muted: #5f6368;
-    --accent: #1a73e8;
-    --accent-soft: rgba(26, 115, 232, 0.12);
-    --danger: #d93025;
-    --success: #188038;
-    --shadow: 0 1px 6px rgba(32, 33, 36, 0.14);
+    --bg: linear-gradient(145deg, #eaf2ff 0%, #f5eeff 38%, #fef0f6 70%, #e7f8ff 100%);
+    --card: rgba(255, 255, 255, 0.62);
+    --card-strong: rgba(255, 255, 255, 0.82);
+    --surface: rgba(255, 255, 255, 0.56);
+    --hover: rgba(15, 23, 42, 0.06);
+    --border: rgba(255, 255, 255, 0.78);
+    --divider: rgba(15, 23, 42, 0.08);
+    --spec-top: rgba(255, 255, 255, 0.94);
+    --text: #14171f;
+    --muted: rgba(20, 23, 31, 0.56);
+    --accent: #007aff;
+    --accent-soft: rgba(0, 122, 255, 0.14);
+    --danger: #ff3b30;
+    --success: #248a3d;
+    --shadow: 0 12px 32px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.07), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
   }
   @media (prefers-color-scheme: dark) {
     :root[data-theme="system"], :root:not([data-theme]) {
-      --bg: #202124;
-      --page-bg: #202124;
-      --card: #292a2d;
-      --surface: #303134;
-      --hover: rgba(232, 234, 237, 0.08);
-      --border: #3c4043;
-      --text: #e8eaed;
-      --muted: #9aa0a6;
-      --accent: #8ab4f8;
-      --accent-soft: rgba(138, 180, 248, 0.16);
-      --danger: #f28b82;
-      --success: #81c995;
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      --bg: linear-gradient(145deg, #0b1120 0%, #171532 42%, #20142e 74%, #0d1f2e 100%);
+      --card: rgba(34, 38, 54, 0.58);
+      --card-strong: rgba(46, 52, 74, 0.78);
+      --surface: rgba(255, 255, 255, 0.08);
+      --hover: rgba(255, 255, 255, 0.10);
+      --border: rgba(255, 255, 255, 0.16);
+      --divider: rgba(255, 255, 255, 0.10);
+      --spec-top: rgba(255, 255, 255, 0.24);
+      --text: #f3f6fc;
+      --muted: rgba(243, 246, 252, 0.60);
+      --accent: #64a8ff;
+      --accent-soft: rgba(100, 168, 255, 0.20);
+      --danger: #ff6961;
+      --success: #30d158;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.25);
+      --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.30), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
     }
   }
   :root[data-theme="dark"] {
-    --bg: #202124;
-    --page-bg: #202124;
-    --card: #292a2d;
-    --surface: #303134;
-    --hover: rgba(232, 234, 237, 0.08);
-    --border: #3c4043;
-    --text: #e8eaed;
-    --muted: #9aa0a6;
-    --accent: #8ab4f8;
-    --accent-soft: rgba(138, 180, 248, 0.16);
-    --danger: #f28b82;
-    --success: #81c995;
-    --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-  }
-  :root[data-theme="light"] {
-    --bg: #f8f9fa;
-    --page-bg: #ffffff;
-    --card: #ffffff;
-    --surface: #f1f3f4;
-    --hover: rgba(60, 64, 67, 0.08);
-    --border: #dadce0;
-    --text: #202124;
-    --muted: #5f6368;
-    --accent: #1a73e8;
-    --accent-soft: rgba(26, 115, 232, 0.12);
-    --danger: #d93025;
-    --success: #188038;
-    --shadow: 0 1px 6px rgba(32, 33, 36, 0.14);
+    --bg: linear-gradient(145deg, #0b1120 0%, #171532 42%, #20142e 74%, #0d1f2e 100%);
+    --card: rgba(34, 38, 54, 0.58);
+    --card-strong: rgba(46, 52, 74, 0.78);
+    --surface: rgba(255, 255, 255, 0.08);
+    --hover: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.16);
+    --divider: rgba(255, 255, 255, 0.10);
+    --spec-top: rgba(255, 255, 255, 0.24);
+    --text: #f3f6fc;
+    --muted: rgba(243, 246, 252, 0.60);
+    --accent: #64a8ff;
+    --accent-soft: rgba(100, 168, 255, 0.20);
+    --danger: #ff6961;
+    --success: #30d158;
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.25);
+    --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.30), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: var(--bg);
+    background-attachment: fixed;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    position: relative;
   }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(640px 420px at 15% 15%, rgba(0, 122, 255, 0.18), transparent 65%),
+      radial-gradient(560px 380px at 85% 22%, rgba(175, 82, 222, 0.16), transparent 66%),
+      radial-gradient(540px 360px at 55% 92%, rgba(56, 189, 248, 0.16), transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body > * { position: relative; z-index: 1; }
   .btn {
     border: 1px solid var(--border);
-    background: var(--card);
+    background: var(--card-strong);
     color: var(--text);
-    border-radius: 6px;
-    padding: 6px 12px;
+    border-radius: 999px;
+    padding: 7px 14px;
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background 0.12s;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+    transition: background 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
   }
-  .btn:hover { background: var(--hover); }
+  .btn:hover { background: var(--card-strong); transform: translateY(-1px); }
+  .btn:active { transform: scale(0.96); }
   .btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    border-color: rgba(255, 255, 255, 0.35);
     color: #fff;
   }
-  :root[data-theme="dark"] .btn.primary { color: #202124; }
-  .btn.danger { color: var(--danger); border-color: var(--border); }
-  .btn.danger:hover { background: rgba(217, 48, 37, 0.1); }
+  .btn.danger { color: var(--danger); }
+  .btn.danger.confirm {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
   .input, select, textarea {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 7px 10px;
+    border-radius: 12px;
+    padding: 8px 12px;
     font-size: 13px;
     outline: none;
     font-family: inherit;
+    box-shadow: inset 0 1px 0 var(--spec-top);
+    transition: border-color 0.18s ease, box-shadow 0.2s ease;
   }
   .input:focus, select:focus, textarea:focus {
     border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .topbar {
     position: sticky;
     top: 0;
     z-index: 10;
-    height: 56px;
+    height: 62px;
     background: var(--card);
-    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(28px) saturate(195%);
+    -webkit-backdrop-filter: blur(28px) saturate(195%);
+    border-bottom: 1px solid var(--divider);
+    box-shadow: inset 0 -1px 0 var(--spec-top);
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 0 24px;
   }
   .topbar h1 {
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
     white-space: nowrap;
   }
   .search-pill {
     flex: 1;
     max-width: 560px;
-    height: 36px;
+    height: 38px;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 0 14px;
+    padding: 0 15px;
     border-radius: 999px;
     background: var(--surface);
-    border: 1px solid transparent;
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--spec-top);
   }
   .search-pill:focus-within {
-    background: var(--card);
+    background: var(--card-strong);
     border-color: var(--accent);
+    box-shadow: 0 0 0 3.5px var(--accent-soft);
   }
   .search-pill input {
     flex: 1;
@@ -145,13 +168,52 @@ const SHARED_CSS: &str = r##"
   }
   .empty {
     text-align: center;
-    padding: 48px 16px;
+    padding: 52px 16px;
     color: var(--muted);
     font-size: 14px;
   }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--card-strong);
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { color: var(--danger); border-color: rgba(255, 59, 48, 0.45); }
 "##;
 
-/// Chrome New Tab Page (`about:home`) with customizable shortcuts & search engine.
+const TOAST_SCRIPT: &str = r##"
+  let __toastTimer = null;
+  window.__showToast = (msg, isError) => {
+    let el = document.getElementById("ferrum-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "ferrum-toast";
+      el.className = "toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(__toastTimer);
+    __toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  };
+"##;
+
+/// Safari-inspired Liquid Glass Start Page (`about:home`).
 pub fn home_page_html() -> String {
     format!(
         r##"<!DOCTYPE html>
@@ -159,72 +221,93 @@ pub fn home_page_html() -> String {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>New Tab</title>
+<title>Start Page</title>
 <style>
 {SHARED_CSS}
   body {{
-    background: var(--page-bg);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px 20px 72px;
-    position: relative;
+    padding: 44px 24px 72px;
   }}
   .top-links {{
     position: fixed;
-    top: 14px;
+    top: 16px;
     right: 20px;
-    display: flex;
-    gap: 14px;
-    font-size: 12.5px;
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--card);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
   }}
   .top-links button {{
     background: transparent;
     border: none;
-    color: var(--muted);
+    color: var(--text);
     cursor: pointer;
-    padding: 5px 8px;
-    border-radius: 6px;
-    font-size: 12.5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.2px;
+    font-weight: 500;
+    transition: background 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }}
-  .top-links button:hover {{ background: var(--hover); color: var(--text); }}
+  .top-links button:hover {{ background: var(--hover); transform: translateY(-0.5px); }}
   .wrap {{
     width: 100%;
-    max-width: 600px;
+    max-width: 680px;
     display: flex;
     flex-direction: column;
     align-items: center;
   }}
+  .brand {{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 30px;
+  }}
   .logo {{
     font-size: 56px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    margin-bottom: 28px;
+    font-weight: 760;
+    letter-spacing: -0.045em;
+    background: linear-gradient(125deg, #007aff 0%, #5856d6 48%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
     user-select: none;
-    display: flex;
-    align-items: baseline;
-    gap: 3px;
   }}
-  .logo .g1 {{ color: #4285f4; }}
-  .logo .g2 {{ color: #ea4335; }}
-  .logo .g3 {{ color: #fbbc05; }}
-  .logo .g4 {{ color: #34a853; }}
+  .subtitle {{
+    font-size: 13.5px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }}
   .search-box {{
     width: 100%;
+    max-width: 620px;
     display: flex;
     align-items: center;
     gap: 12px;
-    height: 46px;
-    padding: 0 18px;
-    background: var(--card);
+    height: 54px;
+    padding: 0 22px;
+    background: var(--card-strong);
+    backdrop-filter: blur(30px) saturate(200%);
+    -webkit-backdrop-filter: blur(30px) saturate(200%);
     border: 1px solid var(--border);
     border-radius: 999px;
-    box-shadow: var(--shadow);
-    margin-bottom: 34px;
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
+    margin-bottom: 42px;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.2s ease;
   }}
   .search-box:focus-within {{
     border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow), inset 0 1px 0 var(--spec-top);
+    transform: scale(1.015);
   }}
   .search-box input {{
     flex: 1;
@@ -232,67 +315,90 @@ pub fn home_page_html() -> String {
     outline: none;
     background: transparent;
     color: var(--text);
-    font-size: 15px;
+    font-size: 15.5px;
+  }}
+  .search-box input::placeholder {{ color: var(--muted); }}
+  .section-label {{
+    width: 100%;
+    max-width: 620px;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    margin-bottom: 14px;
+    padding-left: 6px;
   }}
   .shortcuts {{
     width: 100%;
-    max-width: 520px;
+    max-width: 620px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    gap: 14px;
   }}
   .tile {{
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 9px;
-    padding: 14px 6px;
-    border-radius: 10px;
-    text-decoration: none;
+    gap: 10px;
+    padding: 18px 8px 14px;
+    border-radius: 22px;
+    background: var(--card);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
     color: var(--text);
     cursor: pointer;
-    border: none;
-    background: transparent;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, background 0.2s ease;
   }}
-  .tile:hover {{ background: var(--hover); }}
+  .tile:hover {{
+    background: var(--card-strong);
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
+    transform: translateY(-4px) scale(1.02);
+  }}
+  .tile:active {{ transform: translateY(-1px) scale(0.98); }}
   .tile-remove {{
     position: absolute;
-    top: 4px;
-    right: 6px;
-    width: 20px;
-    height: 20px;
-    border: none;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--border);
     border-radius: 50%;
-    background: var(--card);
+    background: var(--card-strong);
     color: var(--muted);
     font-size: 13px;
     display: none;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: var(--shadow);
   }}
   .tile:hover .tile-remove {{ display: inline-flex; }}
+  .tile-remove:hover {{ color: var(--danger); }}
   .tile-circle {{
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 700;
     color: #fff;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.42);
   }}
   .tile-circle.add {{
     background: var(--surface);
-    color: var(--text);
-    font-size: 24px;
+    color: var(--accent);
+    font-size: 28px;
     font-weight: 400;
+    border: 1px dashed var(--accent);
+    box-shadow: none;
   }}
   .tile-label {{
     font-size: 12.5px;
+    font-weight: 520;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -301,7 +407,8 @@ pub fn home_page_html() -> String {
   .modal-backdrop {{
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.45);
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(10px);
     display: none;
     align-items: center;
     justify-content: center;
@@ -309,20 +416,22 @@ pub fn home_page_html() -> String {
   }}
   .modal-backdrop.open {{ display: flex; }}
   .modal {{
-    width: 360px;
-    background: var(--card);
+    width: 390px;
+    max-width: 92vw;
+    background: var(--card-strong);
+    backdrop-filter: blur(32px) saturate(200%);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: var(--shadow);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }}
-  .modal h2 {{ font-size: 16px; font-weight: 500; }}
-  .modal label {{ font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }}
+  .modal h2 {{ font-size: 17px; font-weight: 650; }}
+  .modal label {{ font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }}
   .modal-actions {{ display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }}
-  @media (max-width: 480px) {{
+  @media (max-width: 560px) {{
     .shortcuts {{ grid-template-columns: repeat(2, 1fr); }}
   }}
 </style>
@@ -336,37 +445,49 @@ pub fn home_page_html() -> String {
   </div>
 
   <div class="wrap">
-    <div class="logo">
-      <span class="g1">F</span><span class="g2">e</span><span class="g3">r</span><span class="g1">r</span><span class="g4">u</span><span class="g2">m</span>
+    <div class="brand">
+      <div class="logo">Ferrum</div>
+      <div class="subtitle">Liquid Glass &middot; Fast &amp; Lightweight</div>
     </div>
 
     <form class="search-box" id="home-search">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="text" placeholder="Search the web or type a URL" autocomplete="off" autofocus />
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="text" placeholder="Search the web or enter website name" autocomplete="off" autofocus />
     </form>
 
+    <div class="section-label">Favorites</div>
     <div class="shortcuts" id="shortcuts"></div>
   </div>
 
   <div class="modal-backdrop" id="modal">
     <form class="modal" id="shortcut-form">
-      <h2>Add shortcut</h2>
-      <label>Name <input class="input" id="sc-title" required placeholder="e.g. YouTube" /></label>
-      <label>URL <input class="input" id="sc-url" required placeholder="https://example.com" /></label>
+      <h2>Add Favorite</h2>
+      <label>Name <input class="input" id="sc-title" required placeholder="e.g. Apple" /></label>
+      <label>URL <input class="input" id="sc-url" required placeholder="https://example.com or ferrum://bookmarks" /></label>
       <div class="modal-actions">
         <button type="button" class="btn" id="sc-cancel">Cancel</button>
-        <button type="submit" class="btn primary">Done</button>
+        <button type="submit" class="btn primary">Add</button>
       </div>
     </form>
   </div>
 
 <script>
+{TOAST_SCRIPT}
   const send = (p) => window.ipc.postMessage(JSON.stringify(p));
   const nav = (url) => send({{ type: "page_navigate", url }});
-  const COLORS = ["#1a73e8","#e52d27","#24292e","#5f6368","#ff4500","#de5833","#00897b","#9334e6","#b7410e"];
+  const GRADIENTS = [
+    "linear-gradient(135deg,#007aff,#5ac8fa)",
+    "linear-gradient(135deg,#5856d6,#af52de)",
+    "linear-gradient(135deg,#ff2d55,#ff6b6b)",
+    "linear-gradient(135deg,#ff9500,#ffcc00)",
+    "linear-gradient(135deg,#34c759,#14b8a6)",
+    "linear-gradient(135deg,#0ea5e9,#6366f1)",
+    "linear-gradient(135deg,#ec4899,#f97316)",
+    "linear-gradient(135deg,#1e293b,#475569)"
+  ];
   const colorFor = (s) => {{
     let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-    return COLORS[Math.abs(h) % COLORS.length];
+    return GRADIENTS[Math.abs(h) % GRADIENTS.length];
   }};
 
   const shortcutsEl = document.getElementById("shortcuts");
@@ -399,7 +520,7 @@ pub fn home_page_html() -> String {
       duck_duck_go: "DuckDuckGo", google: "Google", bing: "Bing",
       brave: "Brave Search", startpage: "Startpage", ecosia: "Ecosia"
     }};
-    q.placeholder = "Search " + (labels[engine] || "the web") + " or type a URL";
+    q.placeholder = "Search " + (labels[engine] || "the web") + " or enter website name";
 
     shortcutsEl.innerHTML = "";
     (state.shortcuts || []).forEach((sc) => {{
@@ -411,7 +532,7 @@ pub fn home_page_html() -> String {
       rm.type = "button";
       rm.className = "tile-remove";
       rm.textContent = "×";
-      rm.title = "Remove shortcut";
+      rm.title = "Remove favorite";
       rm.onclick = (ev) => {{ ev.stopPropagation(); send({{ type: "delete_shortcut", id: sc.id }}); }};
 
       const circle = document.createElement("div");
@@ -432,7 +553,7 @@ pub fn home_page_html() -> String {
     const add = document.createElement("div");
     add.className = "tile";
     add.onclick = () => {{ modal.classList.add("open"); document.getElementById("sc-title").focus(); }};
-    add.innerHTML = '<div class="tile-circle add">+</div><span class="tile-label">Add shortcut</span>';
+    add.innerHTML = '<div class="tile-circle add">+</div><span class="tile-label">Add Favorite</span>';
     shortcutsEl.appendChild(add);
   }};
 
@@ -444,7 +565,7 @@ pub fn home_page_html() -> String {
     )
 }
 
-/// Full Chrome Bookmark Manager (`ferrum://bookmarks`).
+/// Liquid Glass Bookmark Manager (`ferrum://bookmarks`).
 pub fn bookmarks_page_html() -> String {
     format!(
         r##"<!DOCTYPE html>
@@ -457,13 +578,15 @@ pub fn bookmarks_page_html() -> String {
 {SHARED_CSS}
   .layout {{
     display: grid;
-    grid-template-columns: 240px 1fr;
-    min-height: calc(100vh - 56px);
+    grid-template-columns: 256px 1fr;
+    min-height: calc(100vh - 62px);
   }}
   aside {{
-    border-right: 1px solid var(--border);
-    padding: 16px 10px;
+    border-right: 1px solid var(--divider);
+    padding: 18px 12px;
     background: var(--card);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -472,71 +595,70 @@ pub fn bookmarks_page_html() -> String {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
+    padding: 9px 14px;
     border-radius: 999px;
     cursor: pointer;
     font-size: 13.5px;
     color: var(--text);
+    transition: background 0.18s ease, color 0.18s ease;
   }}
   .folder-item:hover {{ background: var(--hover); }}
-  .folder-item.active {{ background: var(--accent-soft); color: var(--accent); font-weight: 500; }}
+  .folder-item.active {{ background: var(--accent-soft); color: var(--accent); font-weight: 600; }}
   .folder-del {{
     border: none; background: transparent; color: var(--muted); cursor: pointer;
-    font-size: 14px; padding: 0 4px; border-radius: 4px;
+    font-size: 15px; padding: 0 4px; border-radius: 6px;
   }}
   .folder-del:hover {{ color: var(--danger); }}
-  .folder-add {{
-    display: flex; gap: 6px; margin-top: 10px; padding: 0 4px;
-  }}
-  .folder-add input {{ flex: 1; min-width: 0; }}
-  main {{
-    padding: 20px 28px;
-    max-width: 960px;
-    width: 100%;
-  }}
-  .actions-bar {{
-    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
-  }}
+  .folder-add {{ display: flex; gap: 6px; margin-top: 12px; padding: 0 4px; }}
+  .folder-add input {{ flex: 1; min-width: 0; border-radius: 999px; }}
+  main {{ padding: 24px 32px; max-width: 980px; width: 100%; }}
+  .actions-bar {{ display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }}
   .bm-card {{
     background: var(--card);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 20px;
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
     overflow: hidden;
   }}
   .bm-row {{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    border-bottom: 1px solid var(--divider);
+    transition: background 0.16s ease;
   }}
   .bm-row:last-child {{ border-bottom: none; }}
   .bm-row:hover {{ background: var(--hover); }}
   .bm-meta {{ flex: 1; min-width: 0; cursor: pointer; }}
-  .bm-title {{ font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+  .bm-title {{ font-size: 14px; font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
   .bm-url {{ font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-  .bm-badge {{ font-size: 11px; color: var(--muted); background: var(--surface); padding: 2px 8px; border-radius: 999px; }}
+  .bm-badge {{
+    font-size: 11px; color: var(--accent); background: var(--accent-soft);
+    padding: 3px 10px; border-radius: 999px; font-weight: 550;
+  }}
   .row-btns {{ display: flex; gap: 4px; }}
+  .row-btns .btn {{ padding: 5px 10px; font-size: 12px; }}
   .modal-backdrop {{
-    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(10px);
     display: none; align-items: center; justify-content: center; z-index: 50;
   }}
   .modal-backdrop.open {{ display: flex; }}
   .modal {{
-    width: 420px; max-width: 92vw; background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow);
+    width: 430px; max-width: 92vw; background: var(--card-strong);
+    backdrop-filter: blur(32px) saturate(200%);
+    border: 1px solid var(--border); border-radius: 22px; padding: 24px;
+    display: flex; flex-direction: column; gap: 14px;
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
   }}
-  .modal h2 {{ font-size: 16px; font-weight: 500; }}
-  .modal label {{ font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }}
+  .modal h2 {{ font-size: 17px; font-weight: 650; }}
+  .modal label {{ font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }}
   .modal-actions {{ display: flex; justify-content: flex-end; gap: 8px; }}
 </style>
 </head>
 <body>
   <div class="topbar">
     <h1>Bookmarks</h1>
-    <div class="search-pill">
-      <input id="search" type="text" placeholder="Search bookmarks..." />
-    </div>
+    <div class="search-pill"><input id="search" type="text" placeholder="Search bookmarks..." /></div>
     <button class="btn primary" id="btn-add">+ Add Bookmark</button>
   </div>
 
@@ -584,6 +706,7 @@ pub fn bookmarks_page_html() -> String {
   </div>
 
 <script>
+{TOAST_SCRIPT}
   const send = (p) => window.ipc.postMessage(JSON.stringify(p));
   let appState = {{ bookmarks: [], folders: ["Bookmarks Bar"], settings: {{ theme: "system" }} }};
   let activeFolder = "ALL";
@@ -597,7 +720,6 @@ pub fn bookmarks_page_html() -> String {
   const ioApply = document.getElementById("io-apply");
 
   searchEl.addEventListener("input", render);
-
   document.getElementById("btn-add").onclick = () => openModal(null);
   document.getElementById("bm-cancel").onclick = () => modal.classList.remove("open");
   document.getElementById("io-close").onclick = () => ioModal.classList.remove("open");
@@ -669,7 +791,6 @@ pub fn bookmarks_page_html() -> String {
   function render() {{
     document.documentElement.dataset.theme = (appState.settings && appState.settings.theme) || "system";
 
-    // Sidebar folders
     foldersEl.innerHTML = "";
     const allItem = document.createElement("div");
     allItem.className = "folder-item" + (activeFolder === "ALL" ? " active" : "");
@@ -700,7 +821,6 @@ pub fn bookmarks_page_html() -> String {
       foldersEl.appendChild(item);
     }});
 
-    // Filtered bookmarks
     const q = searchEl.value.trim().toLowerCase();
     const filtered = (appState.bookmarks || []).filter((b) => {{
       if (activeFolder !== "ALL" && b.folder !== activeFolder) return false;
@@ -731,9 +851,9 @@ pub fn bookmarks_page_html() -> String {
       const btns = document.createElement("div");
       btns.className = "row-btns";
       const up = document.createElement("button"); up.className = "btn"; up.textContent = "↑"; up.title = "Move up";
-      up.onclick = () => send({{ type: "move_bookmark", id: bm.id, delta: -1 }});
+      up.onclick = () => send({{ type: "move_bookmark", id: bm.id, delta: -1, folder: activeFolder === "ALL" ? null : activeFolder }});
       const dn = document.createElement("button"); dn.className = "btn"; dn.textContent = "↓"; dn.title = "Move down";
-      dn.onclick = () => send({{ type: "move_bookmark", id: bm.id, delta: 1 }});
+      dn.onclick = () => send({{ type: "move_bookmark", id: bm.id, delta: 1, folder: activeFolder === "ALL" ? null : activeFolder }});
       const edit = document.createElement("button"); edit.className = "btn"; edit.textContent = "Edit";
       edit.onclick = () => openModal(bm);
       const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "Delete";
@@ -754,7 +874,7 @@ pub fn bookmarks_page_html() -> String {
     )
 }
 
-/// Full Chrome History page (`ferrum://history`).
+/// Liquid Glass History page (`ferrum://history`).
 pub fn history_page_html() -> String {
     format!(
         r##"<!DOCTYPE html>
@@ -765,14 +885,22 @@ pub fn history_page_html() -> String {
 <title>History</title>
 <style>
 {SHARED_CSS}
-  main {{ max-width: 820px; margin: 24px auto; padding: 0 20px; }}
-  .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }}
-  .row {{ display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }}
+  main {{ max-width: 860px; margin: 26px auto; padding: 0 22px; }}
+  .card {{
+    background: var(--card);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
+    overflow: hidden;
+  }}
+  .row {{ display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--divider); }}
   .row:last-child {{ border-bottom: none; }}
   .row:hover {{ background: var(--hover); }}
-  .time {{ font-size: 12px; color: var(--muted); min-width: 68px; }}
+  .time {{ font-size: 12px; color: var(--muted); min-width: 70px; font-variant-numeric: tabular-nums; }}
   .meta {{ flex: 1; min-width: 0; cursor: pointer; }}
-  .title {{ font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+  .title {{ font-size: 14px; font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
   .url {{ font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 </style>
 </head>
@@ -780,16 +908,40 @@ pub fn history_page_html() -> String {
   <div class="topbar">
     <h1>History</h1>
     <div class="search-pill"><input id="search" placeholder="Search history..." /></div>
-    <button class="btn danger" id="btn-clear">Clear browsing data</button>
+    <button class="btn danger" id="btn-clear">Clear history</button>
   </div>
   <main><div class="card" id="list"></div></main>
 <script>
+{TOAST_SCRIPT}
   const send = (p) => window.ipc.postMessage(JSON.stringify(p));
   let appState = {{ history: [], settings: {{ theme: "system" }} }};
   const search = document.getElementById("search");
   const list = document.getElementById("list");
+  const btnClear = document.getElementById("btn-clear");
+  let clearArmed = false;
+  let clearTimer = null;
+
   search.addEventListener("input", render);
-  document.getElementById("btn-clear").onclick = () => send({{ type: "clear_history" }});
+  btnClear.onclick = () => {{
+    if (!clearArmed) {{
+      clearArmed = true;
+      btnClear.classList.add("confirm");
+      btnClear.textContent = "Click again to confirm";
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(() => {{
+        clearArmed = false;
+        btnClear.classList.remove("confirm");
+        btnClear.textContent = "Clear history";
+      }}, 3500);
+      return;
+    }}
+    clearArmed = false;
+    clearTimeout(clearTimer);
+    btnClear.classList.remove("confirm");
+    btnClear.textContent = "Clear history";
+    send({{ type: "clear_history" }});
+    window.__showToast("Browsing history cleared", false);
+  }};
 
   function fmt(ts) {{
     if (!ts) return "";
@@ -833,7 +985,7 @@ pub fn history_page_html() -> String {
     )
 }
 
-/// Chrome Downloads page (`ferrum://downloads`).
+/// Liquid Glass Downloads page (`ferrum://downloads`).
 pub fn downloads_page_html() -> String {
     format!(
         r##"<!DOCTYPE html>
@@ -844,11 +996,21 @@ pub fn downloads_page_html() -> String {
 <title>Downloads</title>
 <style>
 {SHARED_CSS}
-  main {{ max-width: 780px; margin: 24px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 12px; }}
-  .dl-card {{ background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }}
-  .dl-name {{ font-size: 14.5px; font-weight: 500; }}
+  main {{ max-width: 820px; margin: 26px auto; padding: 0 22px; display: flex; flex-direction: column; gap: 12px; }}
+  .dl-card {{
+    background: var(--card);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+    display: flex; flex-direction: column; gap: 5px;
+  }}
+  .dl-head {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }}
+  .dl-name {{ font-size: 15px; font-weight: 600; }}
   .dl-url {{ font-size: 12px; color: var(--muted); word-break: break-all; }}
-  .dl-status {{ font-size: 12px; font-weight: 600; }}
+  .dl-status {{ font-size: 11px; font-weight: 650; padding: 3px 10px; border-radius: 999px; background: var(--surface); }}
   .dl-status.completed {{ color: var(--success); }}
   .dl-status.failed {{ color: var(--danger); }}
   .dl-status.downloading {{ color: var(--accent); }}
@@ -862,6 +1024,7 @@ pub fn downloads_page_html() -> String {
   </div>
   <main id="list"></main>
 <script>
+{TOAST_SCRIPT}
   const send = (p) => window.ipc.postMessage(JSON.stringify(p));
   const list = document.getElementById("list");
   document.getElementById("btn-clear").onclick = () => send({{ type: "clear_downloads" }});
@@ -877,13 +1040,18 @@ pub fn downloads_page_html() -> String {
     items.forEach((d) => {{
       const card = document.createElement("div");
       card.className = "dl-card";
-      card.innerHTML = '<div class="dl-name"></div><div class="dl-url"></div><div class="dl-status"></div><div class="dl-url"></div>';
-      const nodes = card.children;
-      nodes[0].textContent = d.filename;
-      nodes[1].textContent = d.url;
-      nodes[2].textContent = d.status.toUpperCase();
-      nodes[2].classList.add(d.status);
-      nodes[3].textContent = d.path;
+      const head = document.createElement("div");
+      head.className = "dl-head";
+      const name = document.createElement("div");
+      name.className = "dl-name"; name.textContent = d.filename;
+      const status = document.createElement("span");
+      status.className = "dl-status " + d.status; status.textContent = d.status.toUpperCase();
+      head.append(name, status);
+      const url = document.createElement("div");
+      url.className = "dl-url"; url.textContent = d.url;
+      const path = document.createElement("div");
+      path.className = "dl-url"; path.textContent = d.path;
+      card.append(head, url, path);
       list.appendChild(card);
     }});
   }};
@@ -895,7 +1063,7 @@ pub fn downloads_page_html() -> String {
     )
 }
 
-/// Chrome Settings page (`ferrum://settings`).
+/// Apple Settings-inspired Liquid Glass Settings page (`ferrum://settings`).
 pub fn settings_page_html() -> String {
     format!(
         r##"<!DOCTYPE html>
@@ -906,14 +1074,23 @@ pub fn settings_page_html() -> String {
 <title>Settings</title>
 <style>
 {SHARED_CSS}
-  main {{ max-width: 720px; margin: 24px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }}
-  h2 {{ font-size: 14px; font-weight: 500; color: var(--muted); margin-bottom: 8px; padding-left: 4px; }}
-  .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }}
-  .row {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--border); }}
+  main {{ max-width: 740px; margin: 28px auto; padding: 0 22px; display: flex; flex-direction: column; gap: 22px; }}
+  h2 {{ font-size: 12.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 8px; padding-left: 8px; }}
+  .card {{
+    background: var(--card);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow), inset 0 1px 0 var(--spec-top);
+    overflow: hidden;
+  }}
+  .row {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 20px; border-bottom: 1px solid var(--divider); }}
   .row:last-child {{ border-bottom: none; }}
   .row .label {{ display: flex; flex-direction: column; gap: 2px; }}
-  .row strong {{ font-size: 14px; font-weight: 500; }}
+  .row strong {{ font-size: 14px; font-weight: 560; }}
   .row span {{ font-size: 12px; color: var(--muted); }}
+  .home-input {{ width: 220px; border-radius: 999px; }}
 </style>
 </head>
 <body>
@@ -923,25 +1100,25 @@ pub fn settings_page_html() -> String {
       <h2>Appearance</h2>
       <div class="card">
         <div class="row">
-          <div class="label"><strong>Theme</strong><span>Choose Light, Dark, or follow Windows</span></div>
+          <div class="label"><strong>Theme</strong><span>Choose Light, Dark, or follow system</span></div>
           <select id="theme">
             <option value="system">System default</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option value="light">Light Glass</option>
+            <option value="dark">Dark Glass</option>
           </select>
         </div>
         <div class="row">
-          <div class="label"><strong>Show bookmarks bar</strong><span>Display bookmarks beneath the address bar</span></div>
+          <div class="label"><strong>Show Favorites bar</strong><span>Display bookmarks beneath the tab strip</span></div>
           <input type="checkbox" id="bm-bar" />
         </div>
       </div>
     </section>
 
     <section>
-      <h2>Search engine</h2>
+      <h2>General</h2>
       <div class="card">
         <div class="row">
-          <div class="label"><strong>Address bar search engine</strong><span>Used when typing search queries</span></div>
+          <div class="label"><strong>Search engine</strong><span>Used when typing queries in the Smart Search Field</span></div>
           <select id="engine">
             <option value="duck_duck_go">DuckDuckGo</option>
             <option value="google">Google</option>
@@ -950,6 +1127,10 @@ pub fn settings_page_html() -> String {
             <option value="startpage">Startpage</option>
             <option value="ecosia">Ecosia</option>
           </select>
+        </div>
+        <div class="row">
+          <div class="label"><strong>Home page</strong><span>Opened when clicking the Home button</span></div>
+          <input class="input home-input" id="home-url" placeholder="about:home" />
         </div>
       </div>
     </section>
@@ -962,31 +1143,69 @@ pub fn settings_page_html() -> String {
           <button class="btn danger" id="clear-history">Clear history</button>
         </div>
         <div class="row">
-          <div class="label"><strong>Reset bookmarks</strong><span>Restore default Chrome-style bookmarks</span></div>
-          <button class="btn" id="reset-bm">Reset</button>
+          <div class="label"><strong>Reset bookmarks</strong><span>Restore default Favorites</span></div>
+          <button class="btn danger" id="reset-bm">Reset</button>
         </div>
       </div>
     </section>
   </main>
 
 <script>
+{TOAST_SCRIPT}
   const send = (p) => window.ipc.postMessage(JSON.stringify(p));
   const themeSel = document.getElementById("theme");
   const engineSel = document.getElementById("engine");
   const bmBarChk = document.getElementById("bm-bar");
+  const homeUrl = document.getElementById("home-url");
 
-  const save = () => send({{
-    type: "update_settings",
-    theme: themeSel.value,
-    search_engine: engineSel.value,
-    show_bookmarks_bar: bmBarChk.checked
-  }});
+  const save = () => {{
+    send({{
+      type: "update_settings",
+      theme: themeSel.value,
+      search_engine: engineSel.value,
+      show_bookmarks_bar: bmBarChk.checked,
+      home_url: homeUrl.value.trim() || "about:home"
+    }});
+    window.__showToast("Settings saved", false);
+  }};
 
   themeSel.onchange = save;
   engineSel.onchange = save;
   bmBarChk.onchange = save;
-  document.getElementById("clear-history").onclick = () => send({{ type: "clear_history" }});
-  document.getElementById("reset-bm").onclick = () => send({{ type: "reset_bookmarks" }});
+  homeUrl.onchange = save;
+
+  function armConfirm(btn, label, onConfirm) {{
+    let armed = false;
+    let timer = null;
+    btn.onclick = () => {{
+      if (!armed) {{
+        armed = true;
+        btn.classList.add("confirm");
+        btn.textContent = "Confirm";
+        clearTimeout(timer);
+        timer = setTimeout(() => {{
+          armed = false;
+          btn.classList.remove("confirm");
+          btn.textContent = label;
+        }}, 3500);
+        return;
+      }}
+      armed = false;
+      clearTimeout(timer);
+      btn.classList.remove("confirm");
+      btn.textContent = label;
+      onConfirm();
+    }};
+  }}
+
+  armConfirm(document.getElementById("clear-history"), "Clear history", () => {{
+    send({{ type: "clear_history" }});
+    window.__showToast("History cleared", false);
+  }});
+  armConfirm(document.getElementById("reset-bm"), "Reset", () => {{
+    send({{ type: "reset_bookmarks" }});
+    window.__showToast("Bookmarks reset to defaults", false);
+  }});
 
   window.__updatePageState = (state) => {{
     const s = state.settings || {{}};
@@ -994,6 +1213,9 @@ pub fn settings_page_html() -> String {
     themeSel.value = s.theme || "system";
     engineSel.value = s.search_engine || "duck_duck_go";
     bmBarChk.checked = !!s.show_bookmarks_bar;
+    if (document.activeElement !== homeUrl) {{
+      homeUrl.value = s.home_url || "about:home";
+    }}
   }};
   send({{ type: "page_ready" }});
 </script>

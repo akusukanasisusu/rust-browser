@@ -1,15 +1,15 @@
-/// Logical height of the tab strip row.
-pub const TAB_BAR_HEIGHT: f64 = 38.0;
-/// Logical height of the main navigation / omnibox row.
-pub const NAV_BAR_HEIGHT: f64 = 44.0;
-/// Logical height of the optional bookmarks bar row.
-pub const BOOKMARKS_BAR_HEIGHT: f64 = 30.0;
-/// Logical height of the collapsible quick-tools menu strip.
-pub const MENU_BAR_HEIGHT: f64 = 40.0;
+/// Logical height of the floating Safari-style Liquid Glass tab strip.
+pub const TAB_STRIP_HEIGHT: f64 = 44.0;
+/// Logical height of the unified Liquid Glass navigation capsule row.
+pub const NAV_BAR_HEIGHT: f64 = 50.0;
+/// Logical height of the optional frosted bookmarks bar row.
+pub const BOOKMARKS_BAR_HEIGHT: f64 = 32.0;
+/// Logical height of the collapsible quick-tools glass strip.
+pub const MENU_BAR_HEIGHT: f64 = 42.0;
 
 /// Computes the exact logical height of the toolbar WebView.
 pub fn toolbar_height(show_bookmarks_bar: bool, menu_open: bool) -> f64 {
-    let mut h = TAB_BAR_HEIGHT + NAV_BAR_HEIGHT;
+    let mut h = TAB_STRIP_HEIGHT + NAV_BAR_HEIGHT;
     if show_bookmarks_bar {
         h += BOOKMARKS_BAR_HEIGHT;
     }
@@ -19,76 +19,104 @@ pub fn toolbar_height(show_bookmarks_bar: bool, menu_open: bool) -> f64 {
     h
 }
 
-/// HTML/CSS/JS for the Chrome-inspired browser toolbar chrome.
+/// HTML/CSS/JS for the Safari-inspired macOS Liquid Glass browser chrome.
 pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
 <html lang="en" data-theme="system">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Ferrum Toolbar</title>
+<title>Ferrum Chrome</title>
 <style>
   :root {
-    --tab-strip-bg: #dee1e6;
-    --tab-hover: rgba(255, 255, 255, 0.55);
-    --tab-sep: rgba(60, 64, 67, 0.28);
-    --chrome-bg: #ffffff;
-    --omnibox-bg: #f1f3f4;
-    --omnibox-hover: #e8eaed;
-    --omnibox-focus-bg: #ffffff;
-    --border: #dadce0;
-    --text: #202124;
-    --muted: #5f6368;
-    --hover: rgba(60, 64, 67, 0.08);
-    --active: rgba(60, 64, 67, 0.14);
-    --accent: #1a73e8;
-    --accent-soft: rgba(26, 115, 232, 0.16);
-    --secure: #188038;
-    --star: #1a73e8;
-    --menu-bg: #f8f9fa;
-    --chip-icon-bg: #e8eaed;
+    --chrome-base: linear-gradient(125deg,
+      #e9f1ff 0%,
+      #f3ecff 32%,
+      #fdf2f8 62%,
+      #eaf7ff 100%);
+    --chrome-sheen: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.38) 100%);
+    --glass: rgba(255, 255, 255, 0.56);
+    --glass-strong: rgba(255, 255, 255, 0.78);
+    --glass-hover: rgba(255, 255, 255, 0.74);
+    --glass-active: rgba(255, 255, 255, 0.90);
+    --glass-border: rgba(255, 255, 255, 0.72);
+    --glass-edge: rgba(15, 23, 42, 0.08);
+    --spec-top: rgba(255, 255, 255, 0.92);
+    --spec-bottom: rgba(255, 255, 255, 0.25);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.07), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --shadow-focus: 0 0 0 3.5px rgba(0, 122, 255, 0.24), 0 6px 20px rgba(0, 122, 255, 0.14);
+    --text: #14171f;
+    --muted: rgba(20, 23, 31, 0.56);
+    --accent: #007aff;
+    --accent-soft: rgba(0, 122, 255, 0.14);
+    --accent-glow: rgba(0, 122, 255, 0.28);
+    --secure: #15803d;
+    --star: #007aff;
+    --divider: rgba(15, 23, 42, 0.09);
   }
 
   @media (prefers-color-scheme: dark) {
     :root[data-theme="system"], :root:not([data-theme]) {
-      --tab-strip-bg: #202124;
-      --tab-hover: rgba(255, 255, 255, 0.07);
-      --tab-sep: rgba(255, 255, 255, 0.16);
-      --chrome-bg: #35363a;
-      --omnibox-bg: #202124;
-      --omnibox-hover: #292a2d;
-      --omnibox-focus-bg: #202124;
-      --border: #3c4043;
-      --text: #e8eaed;
-      --muted: #9aa0a6;
-      --hover: rgba(232, 234, 237, 0.08);
-      --active: rgba(232, 234, 237, 0.14);
-      --accent: #8ab4f8;
-      --accent-soft: rgba(138, 180, 248, 0.22);
-      --secure: #81c995;
-      --star: #8ab4f8;
-      --menu-bg: #292a2d;
-      --chip-icon-bg: #45474c;
+      --chrome-base: linear-gradient(125deg,
+        #0b1120 0%,
+        #161530 36%,
+        #1d142c 68%,
+        #0d1e2b 100%);
+      --chrome-sheen: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.07) 0%,
+        rgba(255, 255, 255, 0.02) 100%);
+      --glass: rgba(34, 38, 52, 0.58);
+      --glass-strong: rgba(46, 52, 72, 0.76);
+      --glass-hover: rgba(255, 255, 255, 0.14);
+      --glass-active: rgba(255, 255, 255, 0.20);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-edge: rgba(0, 0, 0, 0.42);
+      --spec-top: rgba(255, 255, 255, 0.24);
+      --spec-bottom: rgba(255, 255, 255, 0.04);
+      --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
+      --shadow-focus: 0 0 0 3.5px rgba(100, 168, 255, 0.30), 0 6px 22px rgba(64, 156, 255, 0.22);
+      --text: #f3f6fc;
+      --muted: rgba(243, 246, 252, 0.60);
+      --accent: #64a8ff;
+      --accent-soft: rgba(100, 168, 255, 0.20);
+      --accent-glow: rgba(100, 168, 255, 0.32);
+      --secure: #4ade80;
+      --star: #64a8ff;
+      --divider: rgba(255, 255, 255, 0.11);
     }
   }
+
   :root[data-theme="dark"] {
-    --tab-strip-bg: #202124;
-    --tab-hover: rgba(255, 255, 255, 0.07);
-    --tab-sep: rgba(255, 255, 255, 0.16);
-    --chrome-bg: #35363a;
-    --omnibox-bg: #202124;
-    --omnibox-hover: #292a2d;
-    --omnibox-focus-bg: #202124;
-    --border: #3c4043;
-    --text: #e8eaed;
-    --muted: #9aa0a6;
-    --hover: rgba(232, 234, 237, 0.08);
-    --active: rgba(232, 234, 237, 0.14);
-    --accent: #8ab4f8;
-    --accent-soft: rgba(138, 180, 248, 0.22);
-    --secure: #81c995;
-    --star: #8ab4f8;
-    --menu-bg: #292a2d;
-    --chip-icon-bg: #45474c;
+    --chrome-base: linear-gradient(125deg,
+      #0b1120 0%,
+      #161530 36%,
+      #1d142c 68%,
+      #0d1e2b 100%);
+    --chrome-sheen: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.07) 0%,
+      rgba(255, 255, 255, 0.02) 100%);
+    --glass: rgba(34, 38, 52, 0.58);
+    --glass-strong: rgba(46, 52, 72, 0.76);
+    --glass-hover: rgba(255, 255, 255, 0.14);
+    --glass-active: rgba(255, 255, 255, 0.20);
+    --glass-border: rgba(255, 255, 255, 0.18);
+    --glass-edge: rgba(0, 0, 0, 0.42);
+    --spec-top: rgba(255, 255, 255, 0.24);
+    --spec-bottom: rgba(255, 255, 255, 0.04);
+    --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
+    --shadow-focus: 0 0 0 3.5px rgba(100, 168, 255, 0.30), 0 6px 22px rgba(64, 156, 255, 0.22);
+    --text: #f3f6fc;
+    --muted: rgba(243, 246, 252, 0.60);
+    --accent: #64a8ff;
+    --accent-soft: rgba(100, 168, 255, 0.20);
+    --accent-glow: rgba(100, 168, 255, 0.32);
+    --secure: #4ade80;
+    --star: #64a8ff;
+    --divider: rgba(255, 255, 255, 0.11);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -96,61 +124,238 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: var(--chrome-bg);
+    background: transparent;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
     user-select: none;
-    -webkit-user-select: none;
   }
 
+  /* Main Liquid Glass Surface */
   .chrome {
-    display: flex;
-    flex-direction: column;
+    position: relative;
     width: 100%;
     height: 100%;
-    position: relative;
-    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--chrome-base);
+    border-bottom: 1px solid var(--divider);
+  }
+  .chrome::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(620px 140px at 14% -20%, rgba(96, 165, 250, 0.26), transparent 68%),
+      radial-gradient(520px 140px at 56% -30%, rgba(192, 132, 252, 0.22), transparent 70%),
+      radial-gradient(560px 150px at 90% -15%, rgba(56, 189, 248, 0.22), transparent 68%),
+      var(--chrome-sheen);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .chrome > * { position: relative; z-index: 1; }
+
+  /* Floating Glass Capsule Primitive (concentric Liquid Glass container) */
+  .glass-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      var(--shadow-sm),
+      inset 0 1px 0 var(--spec-top),
+      inset 0 -1px 0 var(--spec-bottom);
+    transition: background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    flex-shrink: 0;
+  }
+  .glass-capsule:hover {
+    background: var(--glass-hover);
   }
 
-  /* Unlimited Tab Strip */
-  .tab-strip {
-    height: 38px;
-    background: var(--tab-strip-bg);
+  /* Navigation Row — Safari Unified Toolbar */
+  .nav-row {
+    height: 50px;
     display: flex;
-    align-items: flex-end;
-    padding: 6px 8px 0;
-    gap: 2px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background 0.18s ease,
+      color 0.18s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.18s ease;
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--glass-hover);
+    transform: scale(1.06);
+  }
+  .icon-btn:active:not(:disabled) {
+    background: var(--glass-active);
+    transform: scale(0.92);
+  }
+  .icon-btn:disabled { opacity: 0.32; cursor: default; }
+  .icon-btn.toggled {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Safari Unified Smart Search Field (Liquid Glass Pill) */
+  .omnibox {
+    flex: 1;
+    min-width: 120px;
+    max-width: 780px;
+    margin: 0 auto;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px 0 13px;
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      var(--shadow-sm),
+      inset 0 1px 0 var(--spec-top),
+      inset 0 -1px 0 var(--spec-bottom);
+    transition:
+      background 0.22s ease,
+      box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.22s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .omnibox:hover:not(:focus-within) {
+    background: var(--glass-hover);
+    box-shadow:
+      var(--shadow-md),
+      inset 0 1px 0 var(--spec-top);
+  }
+  .omnibox:focus-within {
+    background: var(--glass-strong);
+    border-color: var(--accent);
+    box-shadow: var(--shadow-focus), inset 0 1px 0 var(--spec-top);
+    transform: scale(1.005);
+  }
+
+  .site-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    flex-shrink: 0;
+  }
+  .site-badge.secure { color: var(--secure); }
+  .site-badge.internal { color: var(--accent); }
+
+  .omnibox input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 450;
+    letter-spacing: -0.005em;
+    text-align: center;
+    transition: text-align 0.1s ease;
+  }
+  .omnibox:focus-within input,
+  .omnibox input:not(:placeholder-shown) {
+    text-align: left;
+  }
+  .omnibox input::placeholder { color: var(--muted); }
+
+  .star-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background 0.18s ease,
+      color 0.18s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .star-btn:hover:not(:disabled) {
+    background: var(--glass-hover);
+    color: var(--text);
+    transform: scale(1.1);
+  }
+  .star-btn:active:not(:disabled) { transform: scale(0.9); }
+  .star-btn.bookmarked { color: var(--star); }
+  .star-btn:disabled { opacity: 0.28; cursor: default; }
+
+  /* Floating Safari Pill Tab Strip */
+  .tab-strip {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px 6px;
     overflow: hidden;
   }
 
   .tab-scroll-btn {
-    width: 24px;
+    width: 28px;
     height: 28px;
-    margin-bottom: 2px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass);
     color: var(--muted);
     display: none;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+    transition: background 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .tab-scroll-btn.show { display: inline-flex; }
-  .tab-scroll-btn:hover { background: var(--hover); color: var(--text); }
+  .tab-scroll-btn:hover { background: var(--glass-hover); color: var(--text); transform: scale(1.06); }
 
   .tabs-list {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     flex: 1;
     min-width: 0;
-    height: 32px;
-    gap: 1px;
+    height: 34px;
+    gap: 6px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     scroll-behavior: smooth;
+    padding: 1px 2px;
   }
   .tabs-list::-webkit-scrollbar { display: none; }
 
@@ -158,46 +363,60 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
-    height: 32px;
-    min-width: 68px;
-    max-width: 220px;
-    flex: 1 0 120px;
-    padding: 0 6px 0 9px;
-    border-radius: 9px 9px 0 0;
+    gap: 7px;
+    height: 30px;
+    min-width: 82px;
+    max-width: 240px;
+    flex: 1 0 132px;
+    padding: 0 7px 0 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+    border: 1px solid transparent;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 12.2px;
+    font-weight: 480;
     cursor: pointer;
-    transition: background 0.1s, color 0.1s;
+    transition:
+      background 0.22s ease,
+      color 0.18s ease,
+      border-color 0.22s ease,
+      box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .tab.compact { flex: 0 0 88px; min-width: 64px; }
-  .tab:not(.active):hover { background: var(--tab-hover); color: var(--text); }
-  .tab.active {
-    background: var(--chrome-bg);
+  :root[data-theme="dark"] .tab { background: rgba(255, 255, 255, 0.05); }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] .tab, :root:not([data-theme]) .tab {
+      background: rgba(255, 255, 255, 0.05);
+    }
+  }
+  .tab.compact { flex: 0 0 104px; min-width: 72px; }
+  .tab:not(.active):hover {
+    background: var(--glass);
     color: var(--text);
-    font-weight: 500;
-    z-index: 2;
+    border-color: var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--spec-top);
   }
-  .tab:not(.active)::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 1px;
-    background: var(--tab-sep);
+  .tab.active {
+    background: var(--glass-strong);
+    color: var(--text);
+    font-weight: 600;
+    border-color: var(--glass-border);
+    backdrop-filter: blur(26px) saturate(195%);
+    -webkit-backdrop-filter: blur(26px) saturate(195%);
+    box-shadow:
+      var(--shadow-sm),
+      inset 0 1px 0 var(--spec-top),
+      inset 0 -1px 0 var(--spec-bottom);
+    transform: translateY(-0.5px);
   }
-  .tab:hover::after,
-  .tab.active::after,
-  .tab.before-active::after { opacity: 0; }
 
   .tab-icon {
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
-    background: var(--chip-icon-bg);
-    color: var(--text);
-    font-size: 10px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 9.5px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -205,16 +424,16 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     flex-shrink: 0;
   }
   .tab-icon.internal {
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    color: #ffffff;
   }
   .tab-spinner {
     width: 14px;
     height: 14px;
-    border: 2px solid var(--border);
+    border: 2px solid var(--accent-soft);
     border-top-color: var(--accent);
     border-radius: 50%;
-    animation: spin 0.75s linear infinite;
+    animation: spin 0.72s linear infinite;
     flex-shrink: 0;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -228,8 +447,8 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   }
 
   .tab-close {
-    width: 17px;
-    height: 17px;
+    width: 18px;
+    height: 18px;
     border: none;
     border-radius: 50%;
     background: transparent;
@@ -240,231 +459,206 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     cursor: pointer;
     flex-shrink: 0;
     padding: 0;
+    opacity: 0.72;
+    transition: background 0.16s ease, color 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
   }
-  .tab-close:hover { background: var(--active); color: var(--text); }
+  .tab-close:hover {
+    background: var(--glass-active);
+    color: var(--text);
+    opacity: 1;
+    transform: scale(1.08);
+  }
 
+  /* Bigger, prominent Liquid Glass '+' New Tab button */
   .new-tab-btn {
-    width: 28px;
-    height: 28px;
-    margin: 0 2px 2px 4px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--muted);
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-strong);
+    backdrop-filter: blur(26px) saturate(200%);
+    -webkit-backdrop-filter: blur(26px) saturate(200%);
+    color: var(--text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    box-shadow:
+      var(--shadow-sm),
+      inset 0 1px 0 var(--spec-top),
+      inset 0 -1px 0 var(--spec-bottom);
+    transition:
+      background 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .new-tab-btn:hover { background: var(--hover); color: var(--text); }
+  .new-tab-btn:hover {
+    background: linear-gradient(135deg, var(--accent), #5856d6);
+    border-color: rgba(255, 255, 255, 0.48);
+    color: #ffffff;
+    box-shadow: 0 6px 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transform: scale(1.10) rotate(90deg);
+  }
+  .new-tab-btn:active {
+    transform: scale(0.94) rotate(90deg);
+  }
 
   .tab-count {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--muted);
-    border: 1px solid var(--tab-sep);
-    border-radius: 4px;
-    padding: 1px 5px;
-    margin: 0 4px 7px 2px;
-    flex-shrink: 0;
-  }
-
-  /* Navigation Row */
-  .nav-row {
-    height: 44px;
-    background: var(--chrome-bg);
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    padding: 0 8px;
-  }
-
-  .icon-btn {
-    width: 30px;
-    height: 30px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--text);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.1s, opacity 0.1s, color 0.1s;
-  }
-  .icon-btn:hover:not(:disabled) { background: var(--hover); }
-  .icon-btn:active:not(:disabled) { background: var(--active); }
-  .icon-btn:disabled { opacity: 0.35; cursor: default; }
-  .icon-btn.toggled { background: var(--accent-soft); color: var(--accent); }
-
-  .omnibox {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    margin: 0 5px;
-    padding: 0 6px 0 12px;
-    background: var(--omnibox-bg);
-    border: 1px solid transparent;
-    border-radius: 999px;
-    min-width: 0;
-  }
-  .omnibox:hover:not(:focus-within) { background: var(--omnibox-hover); }
-  .omnibox:focus-within {
-    background: var(--omnibox-focus-bg);
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
-  }
-
-  .site-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-    flex-shrink: 0;
     font-size: 11px;
     font-weight: 600;
-    gap: 4px;
-  }
-  .site-badge.secure { color: var(--secure); }
-  .site-badge.internal { color: var(--accent); }
-
-  .omnibox input {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--text);
-    font-size: 13.5px;
-  }
-  .omnibox input::placeholder { color: var(--muted); }
-
-  .star-btn {
-    width: 24px;
-    height: 24px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
     color: var(--muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 3px 8px;
+    min-width: 26px;
+    text-align: center;
+    box-shadow: inset 0 1px 0 var(--spec-top);
     flex-shrink: 0;
   }
-  .star-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-  .star-btn.bookmarked { color: var(--star); }
-  .star-btn:disabled { opacity: 0.3; cursor: default; }
 
-  /* Quick Tools Menu Strip */
+  /* Quick Tools Liquid Glass Strip */
   .menu-strip {
     display: none;
-    height: 40px;
-    background: var(--menu-bg);
-    border-top: 1px solid var(--border);
+    height: 42px;
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border-top: 1px solid var(--divider);
     align-items: center;
-    gap: 5px;
-    padding: 0 10px;
+    gap: 6px;
+    padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .menu-strip.open { display: flex; }
   .menu-strip::-webkit-scrollbar { display: none; }
+  .menu-strip.open { display: flex; }
 
   .menu-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 26px;
-    padding: 0 9px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--chrome-bg);
+    height: 28px;
+    padding: 0 11px;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass-strong);
     color: var(--text);
-    font-size: 11.5px;
+    font-size: 11.8px;
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
+    box-shadow: inset 0 1px 0 var(--spec-top);
+    transition: background 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease;
   }
-  .menu-btn:hover:not(:disabled) { background: var(--hover); }
-  .menu-btn:disabled { opacity: 0.4; cursor: default; }
-  .menu-btn.active { border-color: var(--accent); color: var(--accent); }
+  .menu-btn:hover:not(:disabled) {
+    background: var(--glass-active);
+    transform: translateY(-0.5px);
+  }
+  .menu-btn:disabled { opacity: 0.38; cursor: default; }
+  .menu-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 
-  .menu-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; margin: 0 2px; }
+  .menu-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--divider);
+    flex-shrink: 0;
+    margin: 0 2px;
+  }
 
   .zoom-group {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--chrome-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass-strong);
     overflow: hidden;
-    height: 26px;
+    height: 28px;
     flex-shrink: 0;
+    box-shadow: inset 0 1px 0 var(--spec-top);
   }
   .zoom-group button {
     border: none;
     background: transparent;
     color: var(--text);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     height: 100%;
-    padding: 0 8px;
+    padding: 0 10px;
     cursor: pointer;
+    transition: background 0.16s ease;
   }
-  .zoom-group button:hover { background: var(--hover); }
+  .zoom-group button:hover { background: var(--glass-hover); }
   .zoom-group .zoom-val {
     font-size: 11.5px;
+    font-weight: 500;
     color: var(--muted);
-    min-width: 42px;
+    min-width: 44px;
     text-align: center;
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    line-height: 24px;
+    border-left: 1px solid var(--divider);
+    border-right: 1px solid var(--divider);
+    padding: 0 6px;
     cursor: pointer;
   }
 
   /* Bookmarks Bar */
   .bookmarks-bar {
     display: none;
-    height: 30px;
-    background: var(--chrome-bg);
+    height: 32px;
+    background: rgba(255, 255, 255, 0.16);
+    border-top: 1px solid var(--divider);
     align-items: center;
-    gap: 2px;
-    padding: 0 8px 2px;
+    gap: 4px;
+    padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .bookmarks-bar.open { display: flex; }
+  :root[data-theme="dark"] .bookmarks-bar { background: rgba(0, 0, 0, 0.14); }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] .bookmarks-bar, :root:not([data-theme]) .bookmarks-bar {
+      background: rgba(0, 0, 0, 0.14);
+    }
+  }
   .bookmarks-bar::-webkit-scrollbar { display: none; }
+  .bookmarks-bar.open { display: flex; }
 
   .bm-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 24px;
-    padding: 0 8px;
-    border: none;
+    height: 23px;
+    padding: 0 9px;
+    border: 1px solid transparent;
     border-radius: 999px;
     background: transparent;
     color: var(--text);
-    font-size: 12px;
+    font-size: 11.6px;
+    font-weight: 480;
     cursor: pointer;
     white-space: nowrap;
     max-width: 170px;
     flex-shrink: 0;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .bm-chip:hover { background: var(--hover); }
+  .bm-chip:hover {
+    background: var(--glass);
+    border-color: var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--spec-top);
+    transform: translateY(-0.5px);
+  }
   .bm-chip.folder { color: var(--muted); font-weight: 500; }
   .bm-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bm-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 5px;
     font-size: 9px;
     font-weight: 700;
     color: #fff;
@@ -472,33 +666,79 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
-  .bm-sep { width: 1px; height: 14px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+  .bm-sep { width: 1px; height: 14px; background: var(--divider); margin: 0 4px; flex-shrink: 0; }
 
-  /* Loading Progress Bar */
+  /* Fluid Loading Progress Shimmer */
   .progress {
     position: absolute;
     left: 0;
+    right: 0;
     bottom: 0;
-    height: 2px;
-    width: 0%;
-    background: var(--accent);
+    height: 2.5px;
+    background: linear-gradient(90deg, #007aff, #5856d6, #38bdf8);
     opacity: 0;
     pointer-events: none;
+    transition: opacity 0.25s ease;
   }
   .progress.active {
     opacity: 1;
-    animation: loadbar 1.2s ease-in-out infinite;
+    animation: loadbar 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    transform-origin: left center;
   }
   @keyframes loadbar {
-    0% { width: 12%; margin-left: 0; }
-    50% { width: 42%; margin-left: 34%; }
-    100% { width: 12%; margin-left: 88%; }
+    0% { transform: scaleX(0.08) translateX(0); opacity: 0.9; }
+    55% { transform: scaleX(0.65) translateX(18%); opacity: 1; }
+    100% { transform: scaleX(1.0) translateX(0); opacity: 0.7; }
   }
 </style>
 </head>
 <body>
   <div class="chrome">
+    <form class="nav-row" id="nav-form">
+      <div class="glass-capsule">
+        <button type="button" class="icon-btn" id="btn-back" title="Back (Alt+Left)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-forward" title="Forward (Alt+Right)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-reload" title="Reload (Ctrl+R)">
+          <svg id="reload-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        </button>
+      </div>
+
+      <div class="glass-capsule">
+        <button type="button" class="icon-btn" id="btn-home" title="Start Page">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </button>
+      </div>
+
+      <div class="omnibox">
+        <span class="site-badge" id="site-badge"></span>
+        <input id="url-input" type="text" placeholder="Search or enter website name" autocomplete="off" spellcheck="false" />
+        <button type="button" class="star-btn" id="btn-bookmark" title="Bookmark this page (Ctrl+D)">
+          <svg id="star-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+      </div>
+
+      <div class="glass-capsule">
+        <button type="button" class="icon-btn" id="btn-open-bookmarks" title="Bookmarks Manager (Ctrl+Shift+O)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-open-history" title="History (Ctrl+H)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-open-downloads" title="Downloads (Ctrl+J)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-menu" title="Customize and control Ferrum">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+        </button>
+      </div>
+    </form>
+
     <div class="tab-strip" id="tab-strip">
       <button type="button" class="tab-scroll-btn" id="scroll-left" title="Scroll tabs left">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -507,47 +747,11 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       <button type="button" class="tab-scroll-btn" id="scroll-right" title="Scroll tabs right">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
       </button>
-      <button type="button" class="new-tab-btn" id="btn-new-tab" title="New tab (Ctrl+T)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
       <span class="tab-count" id="tab-count" title="Open tabs">1</span>
+      <button type="button" class="new-tab-btn" id="btn-new-tab" title="New tab (Ctrl+T)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
     </div>
-
-    <form class="nav-row" id="nav-form">
-      <button type="button" class="icon-btn" id="btn-back" title="Back (Alt+Left)" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-forward" title="Forward (Alt+Right)" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-reload" title="Reload (Ctrl+R)">
-        <svg id="reload-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-home" title="Home">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
-      </button>
-
-      <div class="omnibox">
-        <span class="site-badge" id="site-badge"></span>
-        <input id="url-input" type="text" placeholder="Search or type a URL" autocomplete="off" spellcheck="false" />
-        <button type="button" class="star-btn" id="btn-bookmark" title="Bookmark this page (Ctrl+D)">
-          <svg id="star-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        </button>
-      </div>
-
-      <button type="button" class="icon-btn" id="btn-open-bookmarks" title="Bookmarks Manager (Ctrl+Shift+O)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-open-history" title="History (Ctrl+H)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-open-downloads" title="Downloads (Ctrl+J)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      </button>
-      <button type="button" class="icon-btn" id="btn-menu" title="Customize and control Ferrum">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
-      </button>
-    </form>
 
     <div class="menu-strip" id="menu-strip">
       <button type="button" class="menu-btn" id="m-new-tab">New Tab</button>
@@ -555,7 +759,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       <button type="button" class="menu-btn" id="m-reopen">Reopen Closed</button>
       <button type="button" class="menu-btn" id="m-close-others">Close Others</button>
       <div class="menu-sep"></div>
-      <button type="button" class="menu-btn" id="m-bm-bar">Bookmarks Bar</button>
+      <button type="button" class="menu-btn" id="m-bm-bar">Favorites Bar</button>
       <button type="button" class="menu-btn" id="m-settings">Settings</button>
       <button type="button" class="menu-btn" id="m-theme">Theme: System</button>
       <div class="menu-sep"></div>
@@ -565,7 +769,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
         <button type="button" id="btn-zoom-in">+</button>
       </div>
       <div class="menu-sep"></div>
-      <button type="button" class="menu-btn" id="btn-devtools">DevTools</button>
+      <button type="button" class="menu-btn" id="btn-devtools">Web Inspector</button>
     </div>
 
     <div class="bookmarks-bar open" id="bookmarks-bar"></div>
@@ -604,12 +808,18 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   let currentTheme = "system";
 
   const CHIP_COLORS = [
-    "#1a73e8", "#e37400", "#1e8e3e", "#d93025",
-    "#9334e6", "#00897b", "#5f6368", "#e52592"
+    "linear-gradient(135deg,#007aff,#5ac8fa)",
+    "linear-gradient(135deg,#5856d6,#af52de)",
+    "linear-gradient(135deg,#ff2d55,#ff6b6b)",
+    "linear-gradient(135deg,#ff9500,#ffcc00)",
+    "linear-gradient(135deg,#34c759,#30d158)",
+    "linear-gradient(135deg,#0ea5e9,#6366f1)",
+    "linear-gradient(135deg,#ec4899,#f43f5e)",
+    "linear-gradient(135deg,#14b8a6,#06b6d4)",
   ];
-  function colorForLabel(text) {
+  function colorForLabel(label) {
     let h = 0;
-    for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+    for (let i = 0; i < label.length; i++) h = (h * 31 + label.charCodeAt(i)) | 0;
     return CHIP_COLORS[Math.abs(h) % CHIP_COLORS.length];
   }
 
@@ -625,11 +835,10 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       tabsList.scrollLeft += e.deltaY;
     }
   }, { passive: false });
-  scrollLeft.onclick = () => { tabsList.scrollLeft -= 180; };
-  scrollRight.onclick = () => { tabsList.scrollLeft += 180; };
+  scrollLeft.onclick = () => { tabsList.scrollLeft -= 200; };
+  scrollRight.onclick = () => { tabsList.scrollLeft += 200; };
   window.addEventListener("resize", updateScrollButtons);
 
-  // Double-clicking empty space in tab strip opens a new tab (like Chrome).
   tabStrip.addEventListener("dblclick", (e) => {
     if (e.target === tabStrip || e.target === tabsList) {
       send({ type: "new_tab" });
@@ -696,16 +905,14 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
 
   function renderTabs(tabs, activeId) {
     tabsList.innerHTML = "";
-    const activeIdx = tabs.findIndex((t) => t.active);
     const compact = tabs.length >= 6;
     tabCount.textContent = String(tabs.length);
 
-    tabs.forEach((tab, idx) => {
+    tabs.forEach((tab) => {
       const el = document.createElement("div");
       el.className = "tab"
         + (tab.active ? " active" : "")
-        + (compact ? " compact" : "")
-        + (idx === activeIdx - 1 ? " before-active" : "");
+        + (compact ? " compact" : "");
       el.title = tab.title || "New Tab";
 
       if (tab.loading) {
@@ -728,7 +935,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       close.type = "button";
       close.className = "tab-close";
       close.title = "Close tab (Ctrl+W)";
-      close.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      close.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
       close.onclick = (ev) => { ev.stopPropagation(); send({ type: "close_tab", id: tab.id }); };
       el.appendChild(close);
 
@@ -786,8 +993,8 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     manage.type = "button";
     manage.className = "bm-chip folder";
     manage.style.marginLeft = "auto";
-    manage.textContent = "+ Customize";
-    manage.title = "Open Bookmark Manager";
+    manage.textContent = "Edit Favorites";
+    manage.title = "Open Bookmarks Manager";
     manage.onclick = () => send({ type: "navigate", url: "ferrum://bookmarks" });
     bookmarksBar.appendChild(manage);
   }
@@ -801,7 +1008,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     if (document.activeElement !== input) {
       input.value = state.display_url || "";
     }
-    input.placeholder = "Search " + (state.search_engine_name || "the web") + " or type a URL";
+    input.placeholder = "Search " + (state.search_engine_name || "the web") + " or enter website name";
 
     btnBack.disabled = !state.can_go_back;
     btnForward.disabled = !state.can_go_forward;
@@ -826,7 +1033,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     } else if (state.is_secure) {
       siteBadge.className = "site-badge secure";
       siteBadge.title = "Connection is secure (HTTPS)";
-      siteBadge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+      siteBadge.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     } else {
       siteBadge.className = "site-badge";
       siteBadge.title = "Not secure (HTTP)";
