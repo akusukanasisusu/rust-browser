@@ -28,33 +28,38 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
 <title>Ferrum Chrome</title>
 <style>
   :root {
-    --chrome-base: linear-gradient(125deg,
-      #e9f1ff 0%,
-      #f3ecff 32%,
-      #fdf2f8 62%,
-      #eaf7ff 100%);
-    --chrome-sheen: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.72) 0%,
-      rgba(255, 255, 255, 0.38) 100%);
-    --glass: rgba(255, 255, 255, 0.56);
-    --glass-strong: rgba(255, 255, 255, 0.78);
-    --glass-hover: rgba(255, 255, 255, 0.74);
-    --glass-active: rgba(255, 255, 255, 0.90);
-    --glass-border: rgba(255, 255, 255, 0.72);
-    --glass-edge: rgba(15, 23, 42, 0.08);
-    --spec-top: rgba(255, 255, 255, 0.92);
-    --spec-bottom: rgba(255, 255, 255, 0.25);
-    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.07), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
-    --shadow-focus: 0 0 0 3.5px rgba(0, 122, 255, 0.24), 0 6px 20px rgba(0, 122, 255, 0.14);
-    --text: #14171f;
-    --muted: rgba(20, 23, 31, 0.56);
+    --font-stack: "SF Pro Display", "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
     --accent: #007aff;
-    --accent-soft: rgba(0, 122, 255, 0.14);
-    --accent-glow: rgba(0, 122, 255, 0.28);
+    --accent-2: #5856d6;
+    --glow: #38bdf8;
+    --glass-blur: 32px;
+    --glass-alpha: 0.40;
+    --chrome-base: linear-gradient(125deg,
+      rgba(233, 241, 255, 0.88) 0%,
+      rgba(243, 236, 255, 0.86) 34%,
+      rgba(253, 242, 248, 0.84) 66%,
+      rgba(234, 247, 255, 0.88) 100%);
+    --chrome-sheen: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.22) 100%);
+    --glass: rgba(255, 255, 255, var(--glass-alpha));
+    --glass-strong: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.24));
+    --glass-hover: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.20));
+    --glass-active: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.34));
+    --glass-border: rgba(255, 255, 255, 0.78);
+    --glass-edge: rgba(15, 23, 42, 0.07);
+    --spec-top: rgba(255, 255, 255, 0.96);
+    --spec-bottom: rgba(255, 255, 255, 0.30);
+    --shadow-sm: 0 3px 12px rgba(15, 23, 42, 0.08), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 26px rgba(15, 23, 42, 0.12), 0 1px 4px rgba(15, 23, 42, 0.06);
+    --shadow-focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 28%, transparent), 0 8px 24px color-mix(in srgb, var(--accent) 18%, transparent);
+    --text: #11131a;
+    --muted: rgba(17, 19, 26, 0.56);
+    --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+    --accent-glow: color-mix(in srgb, var(--accent) 34%, transparent);
     --secure: #15803d;
-    --star: #007aff;
-    --divider: rgba(15, 23, 42, 0.09);
+    --star: var(--accent);
+    --divider: rgba(15, 23, 42, 0.08);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -67,25 +72,24 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       --chrome-sheen: linear-gradient(180deg,
         rgba(255, 255, 255, 0.07) 0%,
         rgba(255, 255, 255, 0.02) 100%);
-      --glass: rgba(34, 38, 52, 0.58);
-      --glass-strong: rgba(46, 52, 72, 0.76);
-      --glass-hover: rgba(255, 255, 255, 0.14);
+      --glass: rgba(28, 32, 48, var(--glass-alpha));
+      --glass-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
+      --glass-hover: rgba(255, 255, 255, 0.13);
       --glass-active: rgba(255, 255, 255, 0.20);
-      --glass-border: rgba(255, 255, 255, 0.18);
-      --glass-edge: rgba(0, 0, 0, 0.42);
-      --spec-top: rgba(255, 255, 255, 0.24);
-      --spec-bottom: rgba(255, 255, 255, 0.04);
-      --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
-      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
-      --shadow-focus: 0 0 0 3.5px rgba(100, 168, 255, 0.30), 0 6px 22px rgba(64, 156, 255, 0.22);
-      --text: #f3f6fc;
-      --muted: rgba(243, 246, 252, 0.60);
-      --accent: #64a8ff;
-      --accent-soft: rgba(100, 168, 255, 0.20);
-      --accent-glow: rgba(100, 168, 255, 0.32);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-edge: rgba(0, 0, 0, 0.45);
+      --spec-top: rgba(255, 255, 255, 0.30);
+      --spec-bottom: rgba(255, 255, 255, 0.06);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.46), 0 2px 6px rgba(0, 0, 0, 0.30);
+      --shadow-focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 34%, transparent), 0 8px 26px color-mix(in srgb, var(--accent) 26%, transparent);
+      --text: #f5f7fc;
+      --muted: rgba(245, 247, 252, 0.62);
+      --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
+      --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
       --secure: #4ade80;
-      --star: #64a8ff;
-      --divider: rgba(255, 255, 255, 0.11);
+      --star: var(--accent);
+      --divider: rgba(255, 255, 255, 0.12);
     }
   }
 
@@ -98,35 +102,37 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     --chrome-sheen: linear-gradient(180deg,
       rgba(255, 255, 255, 0.07) 0%,
       rgba(255, 255, 255, 0.02) 100%);
-    --glass: rgba(34, 38, 52, 0.58);
-    --glass-strong: rgba(46, 52, 72, 0.76);
-    --glass-hover: rgba(255, 255, 255, 0.14);
+    --glass: rgba(28, 32, 48, var(--glass-alpha));
+    --glass-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
+    --glass-hover: rgba(255, 255, 255, 0.13);
     --glass-active: rgba(255, 255, 255, 0.20);
-    --glass-border: rgba(255, 255, 255, 0.18);
-    --glass-edge: rgba(0, 0, 0, 0.42);
-    --spec-top: rgba(255, 255, 255, 0.24);
-    --spec-bottom: rgba(255, 255, 255, 0.04);
-    --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
-    --shadow-focus: 0 0 0 3.5px rgba(100, 168, 255, 0.30), 0 6px 22px rgba(64, 156, 255, 0.22);
-    --text: #f3f6fc;
-    --muted: rgba(243, 246, 252, 0.60);
-    --accent: #64a8ff;
-    --accent-soft: rgba(100, 168, 255, 0.20);
-    --accent-glow: rgba(100, 168, 255, 0.32);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-edge: rgba(0, 0, 0, 0.45);
+    --spec-top: rgba(255, 255, 255, 0.30);
+    --spec-bottom: rgba(255, 255, 255, 0.06);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.46), 0 2px 6px rgba(0, 0, 0, 0.30);
+    --shadow-focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 34%, transparent), 0 8px 26px color-mix(in srgb, var(--accent) 26%, transparent);
+    --text: #f5f7fc;
+    --muted: rgba(245, 247, 252, 0.62);
+    --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
+    --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
     --secure: #4ade80;
-    --star: #64a8ff;
-    --divider: rgba(255, 255, 255, 0.11);
+    --star: var(--accent);
+    --divider: rgba(255, 255, 255, 0.12);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--divider); border-radius: 999px; }
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
     background: transparent;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-stack);
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
@@ -146,9 +152,9 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(620px 140px at 14% -20%, rgba(96, 165, 250, 0.26), transparent 68%),
-      radial-gradient(520px 140px at 56% -30%, rgba(192, 132, 252, 0.22), transparent 70%),
-      radial-gradient(560px 150px at 90% -15%, rgba(56, 189, 248, 0.22), transparent 68%),
+      radial-gradient(640px 180px at 12% -25%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 68%),
+      radial-gradient(560px 170px at 54% -32%, color-mix(in srgb, var(--accent-2) 28%, transparent), transparent 70%),
+      radial-gradient(580px 180px at 90% -20%, color-mix(in srgb, var(--glow) 30%, transparent), transparent 68%),
       var(--chrome-sheen);
     pointer-events: none;
     z-index: 0;
@@ -163,8 +169,8 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     padding: 3px;
     border-radius: 999px;
     background: var(--glass);
-    backdrop-filter: blur(26px) saturate(190%);
-    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(215%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(215%);
     border: 1px solid var(--glass-border);
     box-shadow:
       var(--shadow-sm),
@@ -176,6 +182,11 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   .glass-capsule:hover {
     background: var(--glass-hover);
   }
+  :root[data-density="compact"] .nav-row { gap: 5px; padding: 0 8px; }
+  :root[data-density="compact"] .icon-btn { width: 27px; height: 27px; }
+  :root[data-density="compact"] .omnibox { height: 32px; }
+  :root[data-density="compact"] .tab { height: 27px; font-size: 11.6px; }
+  :root[data-density="compact"] .new-tab-btn { width: 31px; height: 31px; }
 
   /* Navigation Row — Safari Unified Toolbar */
   .nav-row {
@@ -999,9 +1010,27 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     bookmarksBar.appendChild(manage);
   }
 
+  window.addEventListener("contextmenu", (e) => e.preventDefault());
+
   window.__updateToolbarState = (state) => {
+    const root = document.documentElement;
     currentTheme = state.theme || "system";
-    document.documentElement.dataset.theme = currentTheme;
+    root.dataset.theme = currentTheme;
+    root.dataset.density = state.density || "comfortable";
+    if (state.palette) {
+      root.style.setProperty("--accent", state.palette.accent);
+      root.style.setProperty("--accent-2", state.palette.accent_secondary);
+      root.style.setProperty("--glow", state.palette.glow);
+    }
+    if (typeof state.glass_blur === "number") {
+      root.style.setProperty("--glass-blur", state.glass_blur + "px");
+    }
+    if (typeof state.glass_opacity === "number") {
+      root.style.setProperty("--glass-alpha", (state.glass_opacity / 100).toFixed(2));
+    }
+    if (state.font_stack) {
+      root.style.setProperty("--font-stack", state.font_stack);
+    }
     mTheme.textContent = "Theme: " + currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1);
 
     isLoading = !!state.loading;

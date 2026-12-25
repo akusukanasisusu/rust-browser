@@ -1,67 +1,76 @@
 /// Shared macOS Liquid Glass CSS variables and base styling for `ferrum://` pages.
 const SHARED_CSS: &str = r##"
   :root {
-    --bg: linear-gradient(145deg, #eaf2ff 0%, #f5eeff 38%, #fef0f6 70%, #e7f8ff 100%);
-    --card: rgba(255, 255, 255, 0.62);
-    --card-strong: rgba(255, 255, 255, 0.82);
-    --surface: rgba(255, 255, 255, 0.56);
-    --hover: rgba(15, 23, 42, 0.06);
-    --border: rgba(255, 255, 255, 0.78);
-    --divider: rgba(15, 23, 42, 0.08);
-    --spec-top: rgba(255, 255, 255, 0.94);
-    --text: #14171f;
-    --muted: rgba(20, 23, 31, 0.56);
+    --font-stack: "SF Pro Display", "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
     --accent: #007aff;
-    --accent-soft: rgba(0, 122, 255, 0.14);
+    --accent-2: #5856d6;
+    --glow: #38bdf8;
+    --glass-blur: 32px;
+    --glass-alpha: 0.44;
+    --bg: linear-gradient(145deg, #eaf2ff 0%, #f5eeff 38%, #fef0f6 70%, #e7f8ff 100%);
+    --card: rgba(255, 255, 255, var(--glass-alpha));
+    --card-strong: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.24));
+    --surface: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.06));
+    --hover: rgba(15, 23, 42, 0.06);
+    --border: rgba(255, 255, 255, 0.80);
+    --divider: rgba(15, 23, 42, 0.08);
+    --spec-top: rgba(255, 255, 255, 0.96);
+    --text: #11131a;
+    --muted: rgba(17, 19, 26, 0.56);
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
     --danger: #ff3b30;
     --success: #248a3d;
-    --shadow: 0 12px 32px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
-    --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.07), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+    --shadow: 0 14px 36px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.08), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
   }
   @media (prefers-color-scheme: dark) {
     :root[data-theme="system"], :root:not([data-theme]) {
       --bg: linear-gradient(145deg, #0b1120 0%, #171532 42%, #20142e 74%, #0d1f2e 100%);
-      --card: rgba(34, 38, 54, 0.58);
-      --card-strong: rgba(46, 52, 74, 0.78);
+      --card: rgba(28, 32, 48, var(--glass-alpha));
+      --card-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
       --surface: rgba(255, 255, 255, 0.08);
       --hover: rgba(255, 255, 255, 0.10);
-      --border: rgba(255, 255, 255, 0.16);
-      --divider: rgba(255, 255, 255, 0.10);
-      --spec-top: rgba(255, 255, 255, 0.24);
-      --text: #f3f6fc;
-      --muted: rgba(243, 246, 252, 0.60);
-      --accent: #64a8ff;
-      --accent-soft: rgba(100, 168, 255, 0.20);
+      --border: rgba(255, 255, 255, 0.20);
+      --divider: rgba(255, 255, 255, 0.11);
+      --spec-top: rgba(255, 255, 255, 0.28);
+      --text: #f5f7fc;
+      --muted: rgba(245, 247, 252, 0.62);
+      --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
       --danger: #ff6961;
       --success: #30d158;
-      --shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.25);
-      --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.30), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
+      --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
     }
   }
   :root[data-theme="dark"] {
     --bg: linear-gradient(145deg, #0b1120 0%, #171532 42%, #20142e 74%, #0d1f2e 100%);
-    --card: rgba(34, 38, 54, 0.58);
-    --card-strong: rgba(46, 52, 74, 0.78);
+    --card: rgba(28, 32, 48, var(--glass-alpha));
+    --card-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
     --surface: rgba(255, 255, 255, 0.08);
     --hover: rgba(255, 255, 255, 0.10);
-    --border: rgba(255, 255, 255, 0.16);
-    --divider: rgba(255, 255, 255, 0.10);
-    --spec-top: rgba(255, 255, 255, 0.24);
-    --text: #f3f6fc;
-    --muted: rgba(243, 246, 252, 0.60);
-    --accent: #64a8ff;
-    --accent-soft: rgba(100, 168, 255, 0.20);
+    --border: rgba(255, 255, 255, 0.20);
+    --divider: rgba(255, 255, 255, 0.11);
+    --spec-top: rgba(255, 255, 255, 0.28);
+    --text: #f5f7fc;
+    --muted: rgba(245, 247, 252, 0.62);
+    --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
     --danger: #ff6961;
     --success: #30d158;
-    --shadow: 0 16px 40px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.25);
-    --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.30), 0 0 0 0.5px rgba(255, 255, 255, 0.10);
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
+    --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--divider); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
   body {
     background: var(--bg);
     background-attachment: fixed;
+    background-size: cover;
+    background-position: center;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-stack);
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     position: relative;
@@ -71,9 +80,9 @@ const SHARED_CSS: &str = r##"
     position: fixed;
     inset: 0;
     background:
-      radial-gradient(640px 420px at 15% 15%, rgba(0, 122, 255, 0.18), transparent 65%),
-      radial-gradient(560px 380px at 85% 22%, rgba(175, 82, 222, 0.16), transparent 66%),
-      radial-gradient(540px 360px at 55% 92%, rgba(56, 189, 248, 0.16), transparent 65%);
+      radial-gradient(720px 460px at 14% 14%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 65%),
+      radial-gradient(620px 420px at 86% 20%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 66%),
+      radial-gradient(600px 400px at 54% 92%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 65%);
     pointer-events: none;
     z-index: 0;
   }
@@ -210,6 +219,25 @@ const TOAST_SCRIPT: &str = r##"
     el.className = "toast show" + (isError ? " error" : "");
     clearTimeout(__toastTimer);
     __toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  };
+  window.__applyVisualTheme = (state) => {
+    const root = document.documentElement;
+    const s = state.settings || {};
+    root.dataset.theme = s.theme || "system";
+    if (state.palette) {
+      root.style.setProperty("--accent", state.palette.accent);
+      root.style.setProperty("--accent-2", state.palette.accent_secondary);
+      root.style.setProperty("--glow", state.palette.glow);
+    }
+    if (typeof s.glass_blur === "number") {
+      root.style.setProperty("--glass-blur", s.glass_blur + "px");
+    }
+    if (typeof s.glass_opacity === "number") {
+      root.style.setProperty("--glass-alpha", (s.glass_opacity / 100).toFixed(2));
+    }
+    if (state.font_stack) {
+      root.style.setProperty("--font-stack", state.font_stack);
+    }
   };
 "##;
 
@@ -514,8 +542,27 @@ pub fn home_page_html() -> String {
   }});
 
   window.__updatePageState = (state) => {{
-    document.documentElement.dataset.theme = state.settings.theme || "system";
-    const engine = state.settings.search_engine || "duck_duck_go";
+    window.__applyVisualTheme(state);
+    const s = state.settings || {{}};
+    const topLinks = document.querySelector(".top-links");
+    if (topLinks) {{
+      topLinks.style.display = s.show_quick_links === false ? "none" : "inline-flex";
+    }}
+    const bgMap = {{
+      aurora: "",
+      ocean: "linear-gradient(145deg, #0ea5e9 0%, #2563eb 50%, #1e1b4b 100%)",
+      sunset: "linear-gradient(145deg, #fb7185 0%, #f97316 50%, #7c3aed 100%)",
+      forest: "linear-gradient(145deg, #10b981 0%, #0d9488 55%, #0f172a 100%)",
+      graphite: "linear-gradient(145deg, #334155 0%, #1e293b 55%, #0f172a 100%)"
+    }};
+    if (s.start_page_bg === "custom" && s.custom_bg_url) {{
+      document.body.style.backgroundImage = 'url("' + s.custom_bg_url.replace(/"/g, '\\"') + '")';
+    }} else if (bgMap[s.start_page_bg]) {{
+      document.body.style.backgroundImage = bgMap[s.start_page_bg];
+    }} else {{
+      document.body.style.backgroundImage = "";
+    }}
+    const engine = s.search_engine || "duck_duck_go";
     const labels = {{
       duck_duck_go: "DuckDuckGo", google: "Google", bing: "Bing",
       brave: "Brave Search", startpage: "Startpage", ecosia: "Ecosia"
@@ -789,7 +836,7 @@ pub fn bookmarks_page_html() -> String {
   }}
 
   function render() {{
-    document.documentElement.dataset.theme = (appState.settings && appState.settings.theme) || "system";
+    window.__applyVisualTheme(appState);
 
     foldersEl.innerHTML = "";
     const allItem = document.createElement("div");
@@ -950,7 +997,7 @@ pub fn history_page_html() -> String {
   }}
 
   function render() {{
-    document.documentElement.dataset.theme = (appState.settings && appState.settings.theme) || "system";
+    window.__applyVisualTheme(appState);
     const q = search.value.trim().toLowerCase();
     const items = (appState.history || []).filter((h) => !q || h.title.toLowerCase().includes(q) || h.url.toLowerCase().includes(q));
     list.innerHTML = "";
@@ -1030,7 +1077,7 @@ pub fn downloads_page_html() -> String {
   document.getElementById("btn-clear").onclick = () => send({{ type: "clear_downloads" }});
 
   window.__updatePageState = (state) => {{
-    document.documentElement.dataset.theme = (state.settings && state.settings.theme) || "system";
+    window.__applyVisualTheme(state);
     const items = state.downloads || [];
     list.innerHTML = "";
     if (!items.length) {{
@@ -1097,7 +1144,7 @@ pub fn settings_page_html() -> String {
   <div class="topbar"><h1>Settings</h1></div>
   <main>
     <section>
-      <h2>Appearance</h2>
+      <h2>Appearance &amp; Liquid Glass</h2>
       <div class="card">
         <div class="row">
           <div class="label"><strong>Theme</strong><span>Choose Light, Dark, or follow system</span></div>
@@ -1108,8 +1155,68 @@ pub fn settings_page_html() -> String {
           </select>
         </div>
         <div class="row">
+          <div class="label"><strong>Adapt to Windows wallpaper</strong><span>Match Liquid Glass tint to your desktop theme</span></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="palette-swatch" style="width:18px;height:18px;border-radius:50%;border:1px solid var(--border);display:inline-block;"></span>
+            <button type="button" class="btn" id="sync-palette">Sync</button>
+            <input type="checkbox" id="adaptive-theme" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="label"><strong>Custom accent color</strong><span>Used when wallpaper auto-adapt is turned off</span></div>
+          <input type="color" id="accent-color" value="#007aff" style="width:42px;height:30px;border:none;background:transparent;cursor:pointer;" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Glass blur</strong><span id="blur-label">32 px</span></div>
+          <input type="range" id="glass-blur" min="8" max="56" step="2" style="width:180px;" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Glass frost opacity</strong><span id="opacity-label">40%</span></div>
+          <input type="range" id="glass-opacity" min="16" max="85" step="1" style="width:180px;" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Font family</strong><span>Uses SF Pro if installed on Windows</span></div>
+          <select id="font-family">
+            <option value="sf_pro">SF Pro (Apple)</option>
+            <option value="inter">Inter</option>
+            <option value="system">System Default</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="label"><strong>Toolbar density</strong><span>Adjust tab and button spacing</span></div>
+          <select id="density">
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+          </select>
+        </div>
+        <div class="row">
           <div class="label"><strong>Show Favorites bar</strong><span>Display bookmarks beneath the tab strip</span></div>
           <input type="checkbox" id="bm-bar" />
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Start Page</h2>
+      <div class="card">
+        <div class="row">
+          <div class="label"><strong>Background style</strong><span>Gradient preset or custom wallpaper image URL</span></div>
+          <select id="start-bg">
+            <option value="aurora">Aurora (Adaptive)</option>
+            <option value="ocean">Ocean</option>
+            <option value="sunset">Sunset</option>
+            <option value="forest">Forest</option>
+            <option value="graphite">Graphite</option>
+            <option value="custom">Custom Image URL</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="label"><strong>Custom background URL</strong><span>Direct HTTPS image URL for Start Page</span></div>
+          <input class="input home-input" id="custom-bg-url" placeholder="https://..." />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Show quick links</strong><span>Show top-right shortcuts on Start Page</span></div>
+          <input type="checkbox" id="show-quick-links" />
         </div>
       </div>
     </section>
@@ -1131,6 +1238,10 @@ pub fn settings_page_html() -> String {
         <div class="row">
           <div class="label"><strong>Home page</strong><span>Opened when clicking the Home button</span></div>
           <input class="input home-input" id="home-url" placeholder="about:home" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Default zoom</strong><span id="zoom-label">100%</span></div>
+          <input type="range" id="default-zoom" min="50" max="200" step="10" style="width:180px;" />
         </div>
       </div>
     </section>
@@ -1157,22 +1268,49 @@ pub fn settings_page_html() -> String {
   const engineSel = document.getElementById("engine");
   const bmBarChk = document.getElementById("bm-bar");
   const homeUrl = document.getElementById("home-url");
+  const adaptiveChk = document.getElementById("adaptive-theme");
+  const accentInput = document.getElementById("accent-color");
+  const paletteSwatch = document.getElementById("palette-swatch");
+  const blurRange = document.getElementById("glass-blur");
+  const blurLabel = document.getElementById("blur-label");
+  const opacityRange = document.getElementById("glass-opacity");
+  const opacityLabel = document.getElementById("opacity-label");
+  const fontSel = document.getElementById("font-family");
+  const densitySel = document.getElementById("density");
+  const startBgSel = document.getElementById("start-bg");
+  const customBgUrl = document.getElementById("custom-bg-url");
+  const quickLinksChk = document.getElementById("show-quick-links");
+  const zoomRange = document.getElementById("default-zoom");
+  const zoomLabel = document.getElementById("zoom-label");
 
   const save = () => {{
+    blurLabel.textContent = blurRange.value + " px";
+    opacityLabel.textContent = opacityRange.value + "%";
+    zoomLabel.textContent = zoomRange.value + "%";
     send({{
       type: "update_settings",
       theme: themeSel.value,
       search_engine: engineSel.value,
       show_bookmarks_bar: bmBarChk.checked,
-      home_url: homeUrl.value.trim() || "about:home"
+      home_url: homeUrl.value.trim() || "about:home",
+      default_zoom: Number(zoomRange.value) / 100,
+      adaptive_theme: adaptiveChk.checked,
+      accent_color: accentInput.value,
+      glass_blur: Number(blurRange.value),
+      glass_opacity: Number(opacityRange.value),
+      density: densitySel.value,
+      font_family: fontSel.value,
+      start_page_bg: startBgSel.value,
+      custom_bg_url: customBgUrl.value.trim(),
+      show_quick_links: quickLinksChk.checked
     }});
     window.__showToast("Settings saved", false);
   }};
 
-  themeSel.onchange = save;
-  engineSel.onchange = save;
-  bmBarChk.onchange = save;
-  homeUrl.onchange = save;
+  [themeSel, engineSel, bmBarChk, homeUrl, adaptiveChk, accentInput, blurRange, opacityRange, fontSel, densitySel, startBgSel, customBgUrl, quickLinksChk, zoomRange].forEach((el) => {{
+    el.onchange = save;
+  }});
+  document.getElementById("sync-palette").onclick = () => send({{ type: "refresh_palette" }});
 
   function armConfirm(btn, label, onConfirm) {{
     let armed = false;
@@ -1208,13 +1346,31 @@ pub fn settings_page_html() -> String {
   }});
 
   window.__updatePageState = (state) => {{
+    window.__applyVisualTheme(state);
     const s = state.settings || {{}};
-    document.documentElement.dataset.theme = s.theme || "system";
     themeSel.value = s.theme || "system";
     engineSel.value = s.search_engine || "duck_duck_go";
     bmBarChk.checked = !!s.show_bookmarks_bar;
+    adaptiveChk.checked = s.adaptive_theme !== false;
+    accentInput.value = (s.accent_color || "#007aff");
+    accentInput.disabled = adaptiveChk.checked;
+    paletteSwatch.style.background = (state.palette && state.palette.accent) || "#007aff";
+    blurRange.value = String(s.glass_blur || 32);
+    blurLabel.textContent = blurRange.value + " px";
+    opacityRange.value = String(s.glass_opacity || 40);
+    opacityLabel.textContent = opacityRange.value + "%";
+    fontSel.value = s.font_family || "sf_pro";
+    densitySel.value = s.density || "comfortable";
+    startBgSel.value = s.start_page_bg || "aurora";
+    quickLinksChk.checked = s.show_quick_links !== false;
+    const zPct = Math.round((s.default_zoom || 1.0) * 100);
+    zoomRange.value = String(zPct);
+    zoomLabel.textContent = zPct + "%";
     if (document.activeElement !== homeUrl) {{
       homeUrl.value = s.home_url || "about:home";
+    }}
+    if (document.activeElement !== customBgUrl) {{
+      customBgUrl.value = s.custom_bg_url || "";
     }}
   }};
   send({{ type: "page_ready" }});
