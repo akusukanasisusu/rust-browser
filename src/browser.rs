@@ -114,6 +114,7 @@ impl Default for BrowserSettings {
 }
 
 /// Normalizes user input from the omnibox into a navigable URL or internal page.
+#[cfg(test)]
 pub fn normalize_input(raw: &str) -> String {
     normalize_input_with_engine(raw, SearchEngine::DuckDuckGo)
 }
@@ -486,6 +487,7 @@ impl BookmarkStore {
         }
     }
 
+    #[cfg(test)]
     pub fn move_item(&mut self, id: u64, delta: i32) -> bool {
         self.move_item_in_folder(id, delta, None)
     }
@@ -556,6 +558,7 @@ impl BookmarkStore {
         Ok(count)
     }
 
+    #[cfg(test)]
     pub fn export_json(&self) -> String {
         serde_json::to_string_pretty(&self.items).unwrap_or_else(|_| "[]".to_string())
     }
@@ -938,7 +941,7 @@ mod tests {
 
     #[test]
     fn bookmark_import_export() {
-        let mut store = BookmarkStore::default();
+        let store = BookmarkStore::default();
         let exported = store.export_json();
         let mut empty = BookmarkStore {
             folders: default_folders(),
