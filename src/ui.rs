@@ -217,6 +217,21 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     background: var(--accent-soft);
     color: var(--accent);
   }
+  .win-controls {
+    margin-left: 2px;
+  }
+  .win-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .win-btn.close:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.85);
+    color: #fff;
+  }
+  .win-btn.close:active:not(:disabled) {
+    background: rgba(220, 38, 38, 0.95);
+    color: #fff;
+  }
 
   /* Safari Unified Smart Search Field (Liquid Glass Pill) */
   .omnibox {
@@ -737,6 +752,18 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
         </button>
       </div>
+
+      <div class="glass-capsule win-controls" aria-label="Window controls">
+        <button type="button" class="icon-btn win-btn" id="btn-win-min" title="Minimize">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" class="icon-btn win-btn" id="btn-win-max" title="Maximize / Restore">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+        </button>
+        <button type="button" class="icon-btn win-btn close" id="btn-win-close" title="Close">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
     </form>
 
     <div class="tab-strip" id="tab-strip">
@@ -844,6 +871,29 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       send({ type: "new_tab" });
     }
   });
+
+  // Frameless window dragging & double-click maximize on empty chrome space.
+  form.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (e.target === form || e.target.classList.contains("nav-row")) {
+      send({ type: "drag_window" });
+    }
+  });
+  form.addEventListener("dblclick", (e) => {
+    if (e.target === form || e.target.classList.contains("nav-row")) {
+      send({ type: "toggle_maximize" });
+    }
+  });
+  tabStrip.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (e.target === tabStrip || e.target === tabsList) {
+      send({ type: "drag_window" });
+    }
+  });
+
+  document.getElementById("btn-win-min").onclick = () => send({ type: "minimize_window" });
+  document.getElementById("btn-win-max").onclick = () => send({ type: "toggle_maximize" });
+  document.getElementById("btn-win-close").onclick = () => send({ type: "close_window" });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
