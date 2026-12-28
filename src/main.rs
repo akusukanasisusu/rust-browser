@@ -53,6 +53,10 @@ enum ToolbarCommand {
     ZoomOut,
     ZoomReset,
     OpenDevtools,
+    DragWindow,
+    MinimizeWindow,
+    ToggleMaximize,
+    CloseWindow,
 }
 
 #[derive(Debug, Deserialize)]
@@ -422,6 +426,7 @@ fn main() -> wry::Result<()> {
 
     let window = WindowBuilder::new()
         .with_title("Ferrum Browser")
+        .with_decorations(false)
         .with_inner_size(LogicalSize::new(initial_width, initial_height))
         .with_min_inner_size(LogicalSize::new(560.0, 420.0))
         .build(&event_loop)
@@ -692,6 +697,18 @@ fn main() -> wry::Result<()> {
                             if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
                                 tab.webview.open_devtools();
                             }
+                        }
+                        ToolbarCommand::DragWindow => {
+                            let _ = window.drag_window();
+                        }
+                        ToolbarCommand::MinimizeWindow => {
+                            window.set_minimized(true);
+                        }
+                        ToolbarCommand::ToggleMaximize => {
+                            window.set_maximized(!window.is_maximized());
+                        }
+                        ToolbarCommand::CloseWindow => {
+                            *control_flow = ControlFlow::Exit;
                         }
                     }
                     push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, menu_open, &closed_tabs);
