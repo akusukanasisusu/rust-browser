@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -8,6 +9,7 @@ pub const BOOKMARKS_URL: &str = "ferrum://bookmarks";
 pub const HISTORY_URL: &str = "ferrum://history";
 pub const DOWNLOADS_URL: &str = "ferrum://downloads";
 pub const SETTINGS_URL: &str = "ferrum://settings";
+pub const PRIVACY_URL: &str = "ferrum://privacy";
 
 /// Returns true if the URL is a built-in Ferrum internal page.
 pub fn is_internal_url(url: &str) -> bool {
@@ -16,6 +18,7 @@ pub fn is_internal_url(url: &str) -> bool {
         || url == HISTORY_URL
         || url == DOWNLOADS_URL
         || url == SETTINGS_URL
+        || url == PRIVACY_URL
         || url.eq_ignore_ascii_case("ferrum://newtab")
 }
 
@@ -28,6 +31,7 @@ pub fn canonical_internal_url(url: &str) -> Option<&'static str> {
         "ferrum://history" | "chrome://history" => Some(HISTORY_URL),
         "ferrum://downloads" | "chrome://downloads" => Some(DOWNLOADS_URL),
         "ferrum://settings" | "chrome://settings" => Some(SETTINGS_URL),
+        "ferrum://privacy" | "chrome://privacy" => Some(PRIVACY_URL),
         _ => None,
     }
 }
@@ -86,7 +90,7 @@ pub enum ThemeMode {
 
 impl Default for ThemeMode {
     fn default() -> Self {
-        Self::System
+        Self::Light
     }
 }
 
@@ -133,6 +137,7 @@ impl Default for UiDensity {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum WallpaperPreset {
+    Clean,
     Aurora,
     Ocean,
     Sunset,
@@ -143,7 +148,7 @@ pub enum WallpaperPreset {
 
 impl Default for WallpaperPreset {
     fn default() -> Self {
-        Self::Aurora
+        Self::Clean
     }
 }
 
@@ -160,8 +165,8 @@ impl Default for SystemPalette {
     fn default() -> Self {
         Self {
             accent: "#007aff".to_string(),
-            accent_secondary: "#5856d6".to_string(),
-            glow: "#38bdf8".to_string(),
+            accent_secondary: "#64748b".to_string(),
+            glow: "#93c5fd".to_string(),
             source: "default".to_string(),
         }
     }
@@ -292,25 +297,35 @@ pub struct BrowserSettings {
     pub start_page_bg: WallpaperPreset,
     pub custom_bg_url: String,
     pub show_quick_links: bool,
+    pub onboarding_completed: bool,
+    pub block_trackers: bool,
+    pub strip_tracking_params: bool,
+    pub https_only: bool,
+    pub send_dnt: bool,
 }
 
 impl Default for BrowserSettings {
     fn default() -> Self {
         Self {
             search_engine: SearchEngine::DuckDuckGo,
-            theme: ThemeMode::System,
-            show_bookmarks_bar: true,
+            theme: ThemeMode::Light,
+            show_bookmarks_bar: false,
             home_url: HOME_URL.to_string(),
             default_zoom: 1.0,
-            adaptive_theme: true,
+            adaptive_theme: false,
             accent_color: "#007aff".to_string(),
             glass_blur: 32,
-            glass_opacity: 40,
+            glass_opacity: 72,
             density: UiDensity::Comfortable,
             font_family: FontFamily::SfPro,
-            start_page_bg: WallpaperPreset::Aurora,
+            start_page_bg: WallpaperPreset::Clean,
             custom_bg_url: String::new(),
             show_quick_links: true,
+            onboarding_completed: false,
+            block_trackers: true,
+            strip_tracking_params: true,
+            https_only: false,
+            send_dnt: true,
         }
     }
 }
@@ -399,6 +414,7 @@ pub fn internal_page_title(url: &str) -> Option<&'static str> {
         HISTORY_URL => Some("History"),
         DOWNLOADS_URL => Some("Downloads"),
         SETTINGS_URL => Some("Settings"),
+        PRIVACY_URL => Some("Privacy Report"),
         _ => None,
     }
 }
@@ -1086,6 +1102,8 @@ pub struct ToolbarState {
     pub tabs: Vec<TabInfo>,
     pub bar_bookmarks: Vec<Bookmark>,
     pub folders: Vec<String>,
+    pub privacy_blocked_current: u64,
+    pub privacy_total_blocked: u64,
 }
 
 /// Snapshot sent to internal `ferrum://` pages so they stay live & interactive.
@@ -1099,6 +1117,274 @@ pub struct InternalPageState {
     pub shortcuts: Vec<Shortcut>,
     pub history: Vec<HistoryEntry>,
     pub downloads: Vec<DownloadItem>,
+    pub privacy: PrivacySummary,
+}
+
+/// Built-in cross-site tracker domain list used by Intelligent Tracking Prevention.
+pub const TRACKER_DOMAINS: &[&str] = &[
+    "doubleclick.net",
+    "googlesyndication.com",
+    "google-analytics.com",
+    "googletagmanager.com",
+    "googleadservices.com",
+    "scorecardresearch.com",
+    "amazon-adsystem.com",
+    "contextual.media.net",
+    "optimizely.com",
+    "connect.facebook.net",
+    "facebook.net",
+    "hotjar.com",
+    "quantserve.com",
+    "taboola.com",
+    "outbrain.com",
+    "criteo.com",
+    "adsrvr.org",
+    "adnxs.com",
+    "pubmatic.com",
+    "rubiconproject.com",
+    "segment.io",
+    "mixpanel.com",
+    "amplitude.com",
+    "clarity.ms",
+    "tiktok.com/i18n",
+];
+
+/// Extracts the bare lowercase host from an http(s) URL.
+pub fn extract_host(url: &str) -> String {
+    let trimmed = url.trim();
+    let without_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(trimmed);
+    let authority = without_scheme
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("");
+    authority
+        .split(':')
+        .next()
+        .unwrap_or("")
+        .trim_start_matches("www.")
+        .to_ascii_lowercase()
+}
+
+/// Upgrades external `http://` URLs to `https://` while preserving localhost/loopback.
+pub fn upgrade_http_to_https(url: &str) -> String {
+    let trimmed = url.trim();
+    if let Some(rest) = trimmed.strip_prefix("http://") {
+        let host = rest.split(['/', '?', '#', ':']).next().unwrap_or("").to_ascii_lowercase();
+        if host == "localhost" || host == "127.0.0.1" || host == "::1" || host.starts_with('[') {
+            return trimmed.to_string();
+        }
+        return format!("https://{rest}");
+    }
+    trimmed.to_string()
+}
+
+/// Strips common cross-site tracking query parameters (`utm_*`, `fbclid`, `gclid`, etc.).
+pub fn strip_url_tracking_params(url: &str) -> (String, usize) {
+    let Some((base, rest)) = url.split_once('?') else {
+        return (url.to_string(), 0);
+    };
+    let (query, fragment) = match rest.split_once('#') {
+        Some((q, f)) => (q, Some(f)),
+        None => (rest, None),
+    };
+    let mut kept = Vec::new();
+    let mut removed = 0usize;
+    for pair in query.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let key = pair.split('=').next().unwrap_or("").to_ascii_lowercase();
+        let is_tracking = key.starts_with("utm_")
+            || matches!(
+                key.as_str(),
+                "fbclid"
+                    | "gclid"
+                    | "dclid"
+                    | "msclkid"
+                    | "mc_cid"
+                    | "mc_eid"
+                    | "ref_src"
+                    | "igshid"
+                    | "yclid"
+                    | "s_kwcid"
+                    | "_hsenc"
+                    | "_hsmi"
+                    | "vero_id"
+            );
+        if is_tracking {
+            removed += 1;
+        } else {
+            kept.push(pair);
+        }
+    }
+    if removed == 0 {
+        return (url.to_string(), 0);
+    }
+    let mut out = base.to_string();
+    if !kept.is_empty() {
+        out.push('?');
+        out.push_str(&kept.join("&"));
+    }
+    if let Some(frag) = fragment {
+        out.push('#');
+        out.push_str(frag);
+    }
+    (out, removed)
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PrivacySiteStat {
+    pub host: String,
+    pub count: u64,
+    pub trackers: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PrivacyTrackerStat {
+    pub tracker: String,
+    pub count: u64,
+    pub sites_count: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PrivacySummary {
+    pub total_blocked: u64,
+    pub sites_visited: u64,
+    pub sites_with_trackers_pct: u32,
+    pub most_contacted_tracker: String,
+    pub most_contacted_sites: u64,
+    pub top_websites: Vec<PrivacySiteStat>,
+    pub top_trackers: Vec<PrivacyTrackerStat>,
+    pub current_site_trackers: Vec<String>,
+}
+
+/// Persisted privacy telemetry for Safari-style Privacy Report.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PrivacyStore {
+    pub sites_visited: u64,
+    pub total_blocked: u64,
+    /// Maps visited site host -> (tracker host -> block count).
+    pub site_trackers: BTreeMap<String, BTreeMap<String, u64>>,
+}
+
+impl PrivacyStore {
+    pub fn record_visit(&mut self, url: &str) {
+        if is_internal_url(url) || !url.starts_with("http") {
+            return;
+        }
+        let host = extract_host(url);
+        if host.is_empty() {
+            return;
+        }
+        self.sites_visited += 1;
+        self.site_trackers.entry(host).or_default();
+    }
+
+    pub fn record_tracker(&mut self, site_url: &str, tracker_host: &str) {
+        if is_internal_url(site_url) || tracker_host.trim().is_empty() {
+            return;
+        }
+        let site = extract_host(site_url);
+        let tracker = extract_host(tracker_host);
+        if site.is_empty() || tracker.is_empty() {
+            return;
+        }
+        self.total_blocked += 1;
+        let entry = self.site_trackers.entry(site).or_default();
+        *entry.entry(tracker).or_insert(0) += 1;
+    }
+
+    pub fn blocked_for_site(&self, url: &str) -> u64 {
+        if is_internal_url(url) {
+            return 0;
+        }
+        let host = extract_host(url);
+        self.site_trackers
+            .get(&host)
+            .map(|m| m.values().sum())
+            .unwrap_or(0)
+    }
+
+    pub fn summary(&self, current_url: &str) -> PrivacySummary {
+        let mut tracker_totals: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+        let mut top_websites = Vec::new();
+        let mut sites_with_trackers = 0u64;
+
+        for (site, trackers) in &self.site_trackers {
+            let site_sum: u64 = trackers.values().sum();
+            if site_sum > 0 {
+                sites_with_trackers += 1;
+                let mut tracker_names: Vec<String> = trackers.keys().cloned().collect();
+                tracker_names.sort();
+                top_websites.push(PrivacySiteStat {
+                    host: site.clone(),
+                    count: site_sum,
+                    trackers: tracker_names,
+                });
+            }
+            for (t, c) in trackers {
+                let entry = tracker_totals.entry(t.clone()).or_insert((0, 0));
+                entry.0 += *c;
+                entry.1 += 1;
+            }
+        }
+
+        top_websites.sort_by(|a, b| b.count.cmp(&a.count));
+        top_websites.truncate(20);
+
+        let mut top_trackers: Vec<PrivacyTrackerStat> = tracker_totals
+            .into_iter()
+            .map(|(tracker, (count, sites_count))| PrivacyTrackerStat {
+                tracker,
+                count,
+                sites_count,
+            })
+            .collect();
+        top_trackers.sort_by(|a, b| b.count.cmp(&a.count));
+
+        let (most_contacted_tracker, most_contacted_sites) = top_trackers
+            .first()
+            .map(|t| (t.tracker.clone(), t.sites_count))
+            .unwrap_or_default();
+        top_trackers.truncate(20);
+
+        let denom = self.sites_visited.max(self.site_trackers.len() as u64);
+        let pct = if denom == 0 {
+            0
+        } else {
+            ((sites_with_trackers as f64 / denom as f64) * 100.0)
+                .round()
+                .min(100.0) as u32
+        };
+
+        let current_host = extract_host(current_url);
+        let current_site_trackers = self
+            .site_trackers
+            .get(&current_host)
+            .map(|m| m.keys().cloned().collect())
+            .unwrap_or_default();
+
+        PrivacySummary {
+            total_blocked: self.total_blocked,
+            sites_visited: denom,
+            sites_with_trackers_pct: pct,
+            most_contacted_tracker,
+            most_contacted_sites,
+            top_websites,
+            top_trackers,
+            current_site_trackers,
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.sites_visited = 0;
+        self.total_blocked = 0;
+        self.site_trackers.clear();
+    }
 }
 
 /// Computes the next zoom level clamped between 50% and 200%.
@@ -1242,8 +1528,39 @@ mod tests {
         assert_eq!(pal.source, "custom");
 
         let mut settings = BrowserSettings::default();
+        assert_eq!(settings.theme, ThemeMode::Light);
+        assert!(!settings.adaptive_theme);
+        assert!(!settings.onboarding_completed);
+        assert!(settings.block_trackers);
         settings.adaptive_theme = false;
         settings.accent_color = "#ff2d55".to_string();
         assert_eq!(settings.effective_palette(&SystemPalette::default()).accent, "#ff2d55");
+    }
+
+    #[test]
+    fn privacy_helpers_and_report() {
+        let (clean, removed) = strip_url_tracking_params(
+            "https://example.com/article?utm_source=x&id=42&fbclid=abc&gclid=xyz#top",
+        );
+        assert_eq!(clean, "https://example.com/article?id=42#top");
+        assert_eq!(removed, 3);
+
+        assert_eq!(
+            upgrade_http_to_https("http://example.com/page"),
+            "https://example.com/page"
+        );
+        assert_eq!(
+            upgrade_http_to_https("http://localhost:8080/api"),
+            "http://localhost:8080/api"
+        );
+
+        let mut privacy = PrivacyStore::default();
+        privacy.record_visit("https://news.example/");
+        privacy.record_tracker("https://news.example/", "https://doubleclick.net/ad.js");
+        privacy.record_tracker("https://news.example/", "https://www.google-analytics.com/g");
+        let summary = privacy.summary("https://news.example/");
+        assert_eq!(summary.total_blocked, 2);
+        assert_eq!(summary.sites_with_trackers_pct, 100);
+        assert_eq!(summary.current_site_trackers.len(), 2);
     }
 }
