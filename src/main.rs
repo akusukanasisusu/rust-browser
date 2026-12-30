@@ -17,8 +17,10 @@ use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
-    window::{Window, WindowBuilder},
+    window::{Icon, Window, WindowBuilder},
 };
+
+const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/app-icon.rgba");
 use ui::{toolbar_height, TOOLBAR_HTML};
 use wry::{
     dpi::{LogicalPosition, LogicalSize as WryLogicalSize},
@@ -424,9 +426,11 @@ fn main() -> wry::Result<()> {
     let initial_height = 820.0;
     let initial_toolbar_height = toolbar_height(settings.show_bookmarks_bar, menu_open);
 
+    let window_icon = Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok();
     let window = WindowBuilder::new()
         .with_title("Ferrum Browser")
         .with_decorations(false)
+        .with_window_icon(window_icon)
         .with_inner_size(LogicalSize::new(initial_width, initial_height))
         .with_min_inner_size(LogicalSize::new(560.0, 420.0))
         .build(&event_loop)
