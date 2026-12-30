@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -35,7 +35,7 @@ jobs:
         run: Copy-Item target/release/ferrum-browser.exe ferrum-browser-windows-x86_64.exe
 
       - name: Upload Windows executable artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ferrum-browser-windows-x86_64
           path: ferrum-browser-windows-x86_64.exe
@@ -43,22 +43,36 @@ jobs:
   release:
     name: Publish Windows Release (.exe)
     needs: build-windows
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Determine release tag
+        id: version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            VER=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+            TAG="v${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
       - name: Download Windows executable artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ferrum-browser-windows-x86_64
 
       - name: Create or update GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: v0.1.0
-          name: Ferrum Browser v0.1.0
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Ferrum Browser ${{ steps.version.outputs.tag }}
           body: |
             Download `ferrum-browser-windows-x86_64.exe` below to run **Ferrum Browser** on Windows 10/11 (requires WebView2 Runtime, built into Windows 10/11).
           files: ferrum-browser-windows-x86_64.exe
@@ -71,7 +85,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Linux system dependencies
         env:

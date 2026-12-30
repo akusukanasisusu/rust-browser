@@ -13,21 +13,28 @@ Requires Windows 10/11 (Microsoft Edge WebView2 Runtime is built in).
 ## Features
 
 - **Real Web Rendering**: Uses the native OS WebView (WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux) to render modern HTML, CSS, and JavaScript.
-- **Dual-WebView Chrome**: Clean dark-themed navigation bar (Back, Forward, Reload, Home, Omnibox, Bookmark star, Bookmarks bar, and loading indicator) communicating with Rust via IPC.
-- **Smart Omnibox**: Automatically detects URLs, `localhost` addresses, domain names, and plain search queries (DuckDuckGo).
-- **History & Bookmarks**: In-memory Back/Forward history stack and toggleable bookmark bar with unit-tested core logic in `src/browser.rs`.
-- **Built-in Start Page**: Custom `about:home` page with search box and quick-access links.
-- **Keyboard Shortcut**: Press `Ctrl+L` / `Cmd+L` inside the toolbar to focus the address bar.
+- **Multi-Tab Browsing**: Unlimited tabs sharing a single `WebContext`, with duplicate, reopen closed tab, close other tabs, and tab cycling.
+- **Liquid Glass Chrome**: Safari-inspired navigation bar (Back, Forward, Reload/Stop, Home, Omnibox, Bookmark star, toggleable Bookmarks bar, Quick-Tools menu, and loading indicator) with Light, Dark, and System themes communicating with Rust via IPC.
+- **Smart Omnibox**: Automatically detects URLs, `localhost` addresses, domain names, internal pages, and search queries with selectable search engines (DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia).
+- **Built-in Internal Pages**:
+  - `about:home` — Start page with search box and customizable quick-access shortcuts (`ferrum://newtab`, `chrome://newtab`, `about:newtab` aliases)
+  - `ferrum://bookmarks` — Bookmark manager with folders, editing, reordering, and import/export (`chrome://bookmarks` alias)
+  - `ferrum://history` — Persistent browsing history log with search and clear (`chrome://history` alias)
+  - `ferrum://downloads` — Downloads tracker (`chrome://downloads` alias)
+  - `ferrum://settings` — Theme, search engine, home page, bookmarks bar, and default zoom settings (`chrome://settings` alias)
+- **Persistence**: Bookmarks, shortcuts, history, downloads, and settings are saved as JSON in the browser data directory.
+- **Developer & Utility Controls**: Zoom in/out/reset, DevTools access, toast notifications, and Windows subsystem hiding of the console window in release builds.
 
 ## Project Structure
 
 ```text
-├── .github/workflows/ci.yml   # Windows & Linux CI (test + release build)
-├── Cargo.toml                 # Dependencies (tao, wry, serde, serde_json)
+├── .github/workflows/ci.yml   # Windows & Linux CI (test, release build, Windows .exe release)
+├── Cargo.toml                 # Dependencies (tao 0.38, wry 0.58, serde, serde_json)
 └── src/
-    ├── browser.rs             # URL normalization, history, bookmarks, unit tests
-    ├── main.rs                # tao event loop + dual wry child WebViews
-    └── ui.rs                  # Toolbar chrome & about:home HTML/CSS/JS
+    ├── browser.rs             # Core state, URL normalization, search engines, stores, persistence & unit tests
+    ├── main.rs                # tao event loop, multi-tab wry WebViews, IPC handlers & layout
+    ├── pages.rs               # Built-in about:home & ferrum:// internal pages (HTML/CSS/JS)
+    └── ui.rs                  # Liquid Glass toolbar chrome (HTML/CSS/JS)
 ```
 
 ## Getting Started
@@ -39,7 +46,13 @@ Install Rust using [rustup](https://rustup.rs/):
 - **Windows**: Download and run `rustup-init.exe` from https://rustup.rs/ (Microsoft Edge WebView2 Runtime is built into Windows 10/11).
 - **Linux (Ubuntu/Debian)**:
   ```bash
-  sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+  sudo apt-get install -y --no-install-recommends \
+    libgtk-3-dev \
+    libwebkit2gtk-4.1-dev \
+    libayatana-appindicator3-dev \
+    librsvg2-dev \
+    libsoup-3.0-dev \
+    libjavascriptcoregtk-4.1-dev
   ```
 
 ### Run & Test
