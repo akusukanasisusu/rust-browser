@@ -7,10 +7,11 @@ mod ui;
 use browser::{
     clamp_zoom, data_dir, detect_system_palette, downloads_dir, icon_label_for_url,
     internal_page_title, is_internal_url, is_secure_url, load_json, normalize_input_with_engine,
-    now_unix_secs, save_json, BookmarkStore, BrowserSettings, DownloadStore, FontFamily, History,
-    HistoryLog, InternalPageState, SearchEngine, ShortcutStore, SystemPalette, TabInfo, ThemeMode,
-    ToolbarState, UiDensity, WallpaperPreset, BOOKMARKS_URL, DOWNLOADS_URL, HISTORY_URL, HOME_URL,
-    SETTINGS_URL,
+    now_unix_secs, save_json, strip_url_tracking_params, upgrade_http_to_https, BookmarkStore,
+    BrowserSettings, DownloadStore, FontFamily, History, HistoryLog, InternalPageState,
+    PrivacyStore, SearchEngine, ShortcutStore, SystemPalette, TabInfo, ThemeMode, ToolbarState,
+    UiDensity, WallpaperPreset, BOOKMARKS_URL, DOWNLOADS_URL, HISTORY_URL, HOME_URL, PRIVACY_URL,
+    SETTINGS_URL, TRACKER_DOMAINS,
 };
 use serde::Deserialize;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -63,10 +64,26 @@ enum ToolbarCommand {
 }
 
 #[derive(Debug, Deserialize)]
+struct OnboardingSuggestion {
+    title: String,
+    url: String,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum PageCommand {
     PageReady,
     PageNavigate { url: String },
+    TrackerBlocked { host: String },
+    ClearPrivacyData,
+    CompleteOnboarding {
+        #[serde(default)]
+        suggestions: Vec<OnboardingSuggestion>,
+        theme: ThemeMode,
+        search_engine: SearchEngine,
+        block_trackers: bool,
+        https_only: bool,
+    },
     AddBookmark { title: String, url: String, folder: String },
     UpdateBookmark { id: u64, title: String, url: String, folder: String },
     DeleteBookmark { id: u64 },
@@ -112,6 +129,14 @@ enum PageCommand {
         custom_bg_url: Option<String>,
         #[serde(default)]
         show_quick_links: Option<bool>,
+        #[serde(default)]
+        block_trackers: Option<bool>,
+        #[serde(default)]
+        strip_tracking_params: Option<bool>,
+        #[serde(default)]
+        https_only: Option<bool>,
+        #[serde(default)]
+        send_dnt: Option<bool>,
     },
 }
 
@@ -184,6 +209,9 @@ fn load_target(webview: &WebView, url: &str) {
         SETTINGS_URL => {
             let _ = webview.load_html(&pages::settings_page_html());
         }
+        PRIVACY_URL => {
+            let _ = webview.load_html(&pages::privacy_page_html());
+        }
         _ => {
             let _ = webview.load_url(url);
         }
@@ -206,10 +234,54 @@ fn create_tab(
     let dl_start_proxy = proxy.clone();
     let dl_done_proxy = proxy.clone();
 
+    let domains_json = serde_json::to_string(TRACKER_DOMAINS).unwrap_or_else(|_| "[]".to_string());
+    let privacy_script = format!(
+        r#"(() => {{
+  try {{
+    const p = location.protocol;
+    if (p !== 'http:' && p !== 'https:') return;
+    Object.defineProperty(navigator, 'doNotTrack', {{ get: () => '1', configurable: true }});
+    Object.defineProperty(navigator, 'globalPrivacyControl', {{ get: () => true, configurable: true }});
+    const trackers = {domains_json};
+    const isTracker = (u) => {{
+      try {{
+        const h = new URL(String(u), location.href).hostname.toLowerCase();
+        if (h === location.hostname.toLowerCase()) return null;
+        return trackers.find((d) => h === d || h.endsWith('.' + d)) || null;
+      }} catch (_) {{ return null; }}
+    }};
+    const report = (host) => {{
+      try {{ window.ipc && window.ipc.postMessage(JSON.stringify({{ type: 'tracker_blocked', host }})); }} catch (_) {{}}
+    }};
+    const origFetch = window.fetch;
+    if (typeof origFetch === 'function') {{
+      window.fetch = function(input, init) {{
+        const u = (typeof input === 'string') ? input : (input && input.url);
+        const hit = isTracker(u);
+        if (hit) {{ report(hit); return Promise.reject(new TypeError('Blocked by Ferrum Privacy')); }}
+        return origFetch.call(this, input, init);
+      }};
+    }}
+    const origOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function(method, url) {{
+      const hit = isTracker(url);
+      if (hit) {{ report(hit); this.__ferrumBlocked = true; return; }}
+      return origOpen.apply(this, arguments);
+    }};
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function() {{
+      if (this.__ferrumBlocked) return;
+      return origSend.apply(this, arguments);
+    }};
+  }} catch (_) {{}}
+}})();"#
+    );
+
     let mut builder = WebViewBuilder::new_with_web_context(web_context)
         .with_bounds(content_rect(width, height, top_offset))
         .with_devtools(true)
         .with_hotkeys_zoom(true)
+        .with_initialization_script(&privacy_script)
         .with_ipc_handler(move |request| {
             if let Ok(cmd) = serde_json::from_str::<PageCommand>(request.body()) {
                 let _ = ipc_proxy.send_event(BrowserEvent::Page(id, cmd));
@@ -308,6 +380,7 @@ fn push_toolbar_state(
     system_palette: &SystemPalette,
     menu_open: bool,
     closed_tabs: &[String],
+    privacy: &PrivacyStore,
 ) {
     let Some(active) = tabs.iter().find(|t| t.id == active_tab_id) else {
         return;
@@ -371,6 +444,8 @@ fn push_toolbar_state(
         tabs: tab_infos,
         bar_bookmarks: bookmarks.bar_items(),
         folders: bookmarks.folders().to_vec(),
+        privacy_blocked_current: privacy.blocked_for_site(active.history.current()),
+        privacy_total_blocked: privacy.total_blocked,
     };
 
     if let Ok(json) = serde_json::to_string(&state) {
@@ -388,6 +463,7 @@ fn push_internal_state_to_tab(
     shortcuts: &ShortcutStore,
     history_log: &HistoryLog,
     downloads: &DownloadStore,
+    privacy: &PrivacyStore,
 ) {
     if !is_internal_url(tab.history.current()) {
         return;
@@ -401,6 +477,7 @@ fn push_internal_state_to_tab(
         shortcuts: shortcuts.items.clone(),
         history: history_log.entries.clone(),
         downloads: downloads.items.clone(),
+        privacy: privacy.summary(tab.history.current()),
     };
     if let Ok(json) = serde_json::to_string(&state) {
         let script = format!("window.__updatePageState && window.__updatePageState({json});");
@@ -417,6 +494,7 @@ fn push_internal_state_all(
     shortcuts: &ShortcutStore,
     history_log: &HistoryLog,
     downloads: &DownloadStore,
+    privacy: &PrivacyStore,
 ) {
     for tab in tabs {
         push_internal_state_to_tab(
@@ -427,6 +505,7 @@ fn push_internal_state_all(
             shortcuts,
             history_log,
             downloads,
+            privacy,
         );
     }
 }
@@ -437,7 +516,16 @@ fn navigate_active_tab(
     settings: &BrowserSettings,
     window: &Window,
 ) {
-    let target = normalize_input_with_engine(raw, settings.search_engine);
+    let mut target = normalize_input_with_engine(raw, settings.search_engine);
+    if !is_internal_url(&target) {
+        if settings.strip_tracking_params {
+            let (cleaned, _) = strip_url_tracking_params(&target);
+            target = cleaned;
+        }
+        if settings.https_only {
+            target = upgrade_http_to_https(&target);
+        }
+    }
     tab.history.push(target.clone());
     let internal = is_internal_url(&target);
     tab.loading = !internal;
@@ -461,6 +549,7 @@ fn main() -> wry::Result<()> {
     bookmarks.ensure_ids();
     let mut shortcuts: ShortcutStore = load_json("shortcuts.json");
     let mut history_log: HistoryLog = load_json("history.json");
+    let mut privacy: PrivacyStore = load_json("privacy.json");
     let mut downloads = DownloadStore::default();
     let mut closed_tabs: Vec<String> = Vec::new();
     let mut menu_open = false;
@@ -595,7 +684,7 @@ fn main() -> wry::Result<()> {
                             if let Some(tab) = tabs.iter().find(|t| t.id == active_tab_id) {
                                 bookmarks.toggle(&tab.title, tab.history.current());
                                 save_json("bookmarks.json", &bookmarks);
-                                push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                                push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                             }
                         }
                         ToolbarCommand::ToggleBookmarksBar => {
@@ -604,7 +693,7 @@ fn main() -> wry::Result<()> {
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         ToolbarCommand::ToggleMenu => {
                             menu_open = !menu_open;
@@ -615,7 +704,7 @@ fn main() -> wry::Result<()> {
                         ToolbarCommand::SetTheme { theme } => {
                             settings.theme = theme;
                             save_json("settings.json", &settings);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         ToolbarCommand::NewTab => {
                             let (w, h) = current_logical_size(&window);
@@ -758,9 +847,22 @@ fn main() -> wry::Result<()> {
                             *control_flow = ControlFlow::Exit;
                         }
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs, &privacy);
                 }
                 BrowserEvent::Page(tab_id, cmd) => {
+                    // Allow tracker_blocked reports from external websites before guarding privileged commands.
+                    if let PageCommand::TrackerBlocked { host } = cmd {
+                        if settings.block_trackers {
+                            if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
+                                let site = tab.history.current().to_string();
+                                privacy.record_tracker(&site, &host);
+                                save_json("privacy.json", &privacy);
+                            }
+                            push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs, &privacy);
+                        }
+                        return;
+                    }
+
                     // Only honor privileged internal page IPC when the tab is actually on an internal page.
                     let is_allowed = tabs
                         .iter()
@@ -774,8 +876,33 @@ fn main() -> wry::Result<()> {
                     match cmd {
                         PageCommand::PageReady => {
                             if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
-                                push_internal_state_to_tab(tab, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                                push_internal_state_to_tab(tab, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                             }
+                        }
+                        PageCommand::TrackerBlocked { .. } => {}
+                        PageCommand::ClearPrivacyData => {
+                            privacy.clear();
+                            save_json("privacy.json", &privacy);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
+                        }
+                        PageCommand::CompleteOnboarding {
+                            suggestions,
+                            theme,
+                            search_engine,
+                            block_trackers,
+                            https_only,
+                        } => {
+                            settings.onboarding_completed = true;
+                            settings.theme = theme;
+                            settings.search_engine = search_engine;
+                            settings.block_trackers = block_trackers;
+                            settings.https_only = https_only;
+                            save_json("settings.json", &settings);
+                            for item in suggestions {
+                                shortcuts.add(&item.title, &item.url);
+                            }
+                            save_json("shortcuts.json", &shortcuts);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::PageNavigate { url } => {
                             if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
@@ -785,38 +912,38 @@ fn main() -> wry::Result<()> {
                         PageCommand::AddBookmark { title, url, folder } => {
                             bookmarks.add(&title, &url, &folder);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::UpdateBookmark { id, title, url, folder } => {
                             bookmarks.update(id, &title, &url, &folder);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::DeleteBookmark { id } => {
                             bookmarks.delete(id);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::MoveBookmark { id, delta, folder } => {
                             bookmarks.move_item_in_folder(id, delta, folder.as_deref());
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::AddFolder { name } => {
                             bookmarks.add_folder(&name);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::DeleteFolder { name } => {
                             bookmarks.delete_folder(&name);
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::ImportBookmarks { json } => {
                             match bookmarks.import_json(&json) {
                                 Ok(count) => {
                                     save_json("bookmarks.json", &bookmarks);
-                                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                                     if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
                                         push_toast(tab, &format!("Imported {count} bookmark(s)"), false);
                                     }
@@ -831,35 +958,35 @@ fn main() -> wry::Result<()> {
                         PageCommand::ResetBookmarks => {
                             bookmarks = BookmarkStore::default();
                             save_json("bookmarks.json", &bookmarks);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::AddShortcut { title, url } => {
                             shortcuts.add(&title, &url);
                             save_json("shortcuts.json", &shortcuts);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::DeleteShortcut { id } => {
                             shortcuts.delete(id);
                             save_json("shortcuts.json", &shortcuts);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::DeleteHistory { id } => {
                             history_log.delete(id);
                             save_json("history.json", &history_log);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::ClearHistory => {
                             history_log.clear();
                             save_json("history.json", &history_log);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::ClearDownloads => {
                             downloads.clear();
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                         PageCommand::RefreshPalette => {
                             system_palette = detect_system_palette();
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                             if let Some(tab) = tabs.iter().find(|t| t.id == tab_id) {
                                 push_toast(tab, &format!("Synced theme ({})", system_palette.accent), false);
                             }
@@ -879,6 +1006,10 @@ fn main() -> wry::Result<()> {
                             start_page_bg,
                             custom_bg_url,
                             show_quick_links,
+                            block_trackers,
+                            strip_tracking_params,
+                            https_only,
+                            send_dnt,
                         } => {
                             settings.theme = theme;
                             settings.search_engine = search_engine;
@@ -924,18 +1055,34 @@ fn main() -> wry::Result<()> {
                             if let Some(ql) = show_quick_links {
                                 settings.show_quick_links = ql;
                             }
+                            if let Some(v) = block_trackers {
+                                settings.block_trackers = v;
+                            }
+                            if let Some(v) = strip_tracking_params {
+                                settings.strip_tracking_params = v;
+                            }
+                            if let Some(v) = https_only {
+                                settings.https_only = v;
+                            }
+                            if let Some(v) = send_dnt {
+                                settings.send_dnt = v;
+                            }
                             save_json("settings.json", &settings);
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
-                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                            push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                         }
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs, &privacy);
                 }
                 BrowserEvent::PageStarted(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
                         let prev_url = tab.history.current().to_string();
+                        if !is_internal_url(&url) {
+                            privacy.record_visit(&url);
+                            save_json("privacy.json", &privacy);
+                        }
                         if tab.ignore_next_load_event {
                             tab.ignore_next_load_event = false;
                             tab.history.replace_current(url.clone());
@@ -949,7 +1096,7 @@ fn main() -> wry::Result<()> {
                         history_log.record(&tab.title, &url);
                         save_json("history.json", &history_log);
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs, &privacy);
                 }
                 BrowserEvent::PageFinished(tab_id, url) => {
                     if let Some(tab) = tabs.iter_mut().find(|t| t.id == tab_id) {
@@ -958,7 +1105,7 @@ fn main() -> wry::Result<()> {
                         history_log.record(&tab.title, &url);
                         save_json("history.json", &history_log);
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs, &privacy);
                 }
                 BrowserEvent::TitleChanged(tab_id, title) => {
                     let mut history_updated = false;
@@ -976,17 +1123,17 @@ fn main() -> wry::Result<()> {
                     }
                     if history_updated {
                         save_json("history.json", &history_log);
-                        push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                        push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                     }
-                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs);
+                    push_toolbar_state(&toolbar, &tabs, active_tab_id, &bookmarks, &settings, &system_palette, menu_open, &closed_tabs, &privacy);
                 }
                 BrowserEvent::DownloadStarted(url, path) => {
                     downloads.start(&url, &path);
-                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                 }
                 BrowserEvent::DownloadFinished(url, path, success) => {
                     downloads.finish(&url, path.as_deref(), success);
-                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads);
+                    push_internal_state_all(&tabs, &settings, &system_palette, &bookmarks, &shortcuts, &history_log, &downloads, &privacy);
                 }
             },
             _ => {}
