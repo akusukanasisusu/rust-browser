@@ -21,7 +21,7 @@ pub fn toolbar_height(show_bookmarks_bar: bool, menu_open: bool) -> f64 {
 
 /// HTML/CSS/JS for the Safari-inspired macOS Liquid Glass browser chrome.
 pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
-<html lang="en" data-theme="system">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,94 +30,88 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   :root {
     --font-stack: "SF Pro Display", "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
     --accent: #007aff;
-    --accent-2: #5856d6;
-    --glow: #38bdf8;
+    --accent-2: #64748b;
+    --glow: #93c5fd;
     --glass-blur: 32px;
-    --glass-alpha: 0.40;
-    --chrome-base: linear-gradient(125deg,
-      rgba(233, 241, 255, 0.88) 0%,
-      rgba(243, 236, 255, 0.86) 34%,
-      rgba(253, 242, 248, 0.84) 66%,
-      rgba(234, 247, 255, 0.88) 100%);
+    --glass-alpha: 0.72;
+    --chrome-base: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(247, 247, 249, 0.92) 100%);
     --chrome-sheen: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.62) 0%,
-      rgba(255, 255, 255, 0.22) 100%);
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.55) 100%);
     --glass: rgba(255, 255, 255, var(--glass-alpha));
-    --glass-strong: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.24));
-    --glass-hover: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.20));
-    --glass-active: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.34));
-    --glass-border: rgba(255, 255, 255, 0.78);
-    --glass-edge: rgba(15, 23, 42, 0.07);
-    --spec-top: rgba(255, 255, 255, 0.96);
-    --spec-bottom: rgba(255, 255, 255, 0.30);
-    --shadow-sm: 0 3px 12px rgba(15, 23, 42, 0.08), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
-    --shadow-md: 0 8px 26px rgba(15, 23, 42, 0.12), 0 1px 4px rgba(15, 23, 42, 0.06);
-    --shadow-focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 28%, transparent), 0 8px 24px color-mix(in srgb, var(--accent) 18%, transparent);
-    --text: #11131a;
-    --muted: rgba(17, 19, 26, 0.56);
-    --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
-    --accent-glow: color-mix(in srgb, var(--accent) 34%, transparent);
-    --secure: #15803d;
+    --glass-strong: rgba(255, 255, 255, 0.96);
+    --glass-hover: rgba(0, 0, 0, 0.05);
+    --glass-active: rgba(0, 0, 0, 0.09);
+    --glass-border: rgba(0, 0, 0, 0.09);
+    --glass-edge: rgba(0, 0, 0, 0.06);
+    --spec-top: rgba(255, 255, 255, 0.98);
+    --spec-bottom: rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent), 0 4px 16px rgba(0, 0, 0, 0.06);
+    --text: #1d1d1f;
+    --muted: rgba(29, 29, 31, 0.55);
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+    --accent-glow: color-mix(in srgb, var(--accent) 22%, transparent);
+    --secure: #248a3d;
     --star: var(--accent);
-    --divider: rgba(15, 23, 42, 0.08);
+    --divider: rgba(0, 0, 0, 0.08);
   }
 
   @media (prefers-color-scheme: dark) {
     :root[data-theme="system"], :root:not([data-theme]) {
-      --chrome-base: linear-gradient(125deg,
-        #0b1120 0%,
-        #161530 36%,
-        #1d142c 68%,
-        #0d1e2b 100%);
+      --chrome-base: linear-gradient(180deg,
+        #232326 0%,
+        #1c1c1e 100%);
       --chrome-sheen: linear-gradient(180deg,
-        rgba(255, 255, 255, 0.07) 0%,
-        rgba(255, 255, 255, 0.02) 100%);
-      --glass: rgba(28, 32, 48, var(--glass-alpha));
-      --glass-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
-      --glass-hover: rgba(255, 255, 255, 0.13);
-      --glass-active: rgba(255, 255, 255, 0.20);
-      --glass-border: rgba(255, 255, 255, 0.22);
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0.01) 100%);
+      --glass: rgba(44, 44, 46, var(--glass-alpha));
+      --glass-strong: rgba(58, 58, 60, 0.94);
+      --glass-hover: rgba(255, 255, 255, 0.10);
+      --glass-active: rgba(255, 255, 255, 0.16);
+      --glass-border: rgba(255, 255, 255, 0.14);
       --glass-edge: rgba(0, 0, 0, 0.45);
-      --spec-top: rgba(255, 255, 255, 0.30);
-      --spec-bottom: rgba(255, 255, 255, 0.06);
-      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
-      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.46), 0 2px 6px rgba(0, 0, 0, 0.30);
-      --shadow-focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 34%, transparent), 0 8px 26px color-mix(in srgb, var(--accent) 26%, transparent);
-      --text: #f5f7fc;
-      --muted: rgba(245, 247, 252, 0.62);
+      --spec-top: rgba(255, 255, 255, 0.18);
+      --spec-bottom: rgba(255, 255, 255, 0.04);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.24);
+      --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 34%, transparent), 0 6px 20px rgba(0, 0, 0, 0.32);
+      --text: #f5f5f7;
+      --muted: rgba(245, 245, 247, 0.60);
       --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
-      --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
-      --secure: #4ade80;
+      --accent-glow: color-mix(in srgb, var(--accent) 34%, transparent);
+      --secure: #30d158;
       --star: var(--accent);
       --divider: rgba(255, 255, 255, 0.12);
     }
   }
 
   :root[data-theme="dark"] {
-    --chrome-base: linear-gradient(125deg,
-      #0b1120 0%,
-      #161530 36%,
-      #1d142c 68%,
-      #0d1e2b 100%);
+    --chrome-base: linear-gradient(180deg,
+      #232326 0%,
+      #1c1c1e 100%);
     --chrome-sheen: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0.02) 100%);
-    --glass: rgba(28, 32, 48, var(--glass-alpha));
-    --glass-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
-    --glass-hover: rgba(255, 255, 255, 0.13);
-    --glass-active: rgba(255, 255, 255, 0.20);
-    --glass-border: rgba(255, 255, 255, 0.22);
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.01) 100%);
+    --glass: rgba(44, 44, 46, var(--glass-alpha));
+    --glass-strong: rgba(58, 58, 60, 0.94);
+    --glass-hover: rgba(255, 255, 255, 0.10);
+    --glass-active: rgba(255, 255, 255, 0.16);
+    --glass-border: rgba(255, 255, 255, 0.14);
     --glass-edge: rgba(0, 0, 0, 0.45);
-    --spec-top: rgba(255, 255, 255, 0.30);
-    --spec-bottom: rgba(255, 255, 255, 0.06);
-    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
-    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.46), 0 2px 6px rgba(0, 0, 0, 0.30);
-    --shadow-focus: 0 0 0 3.5px color-mix(in srgb, var(--accent) 34%, transparent), 0 8px 26px color-mix(in srgb, var(--accent) 26%, transparent);
-    --text: #f5f7fc;
-    --muted: rgba(245, 247, 252, 0.62);
+    --spec-top: rgba(255, 255, 255, 0.18);
+    --spec-bottom: rgba(255, 255, 255, 0.04);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.24);
+    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 34%, transparent), 0 6px 20px rgba(0, 0, 0, 0.32);
+    --text: #f5f5f7;
+    --muted: rgba(245, 245, 247, 0.60);
     --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
-    --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
-    --secure: #4ade80;
+    --accent-glow: color-mix(in srgb, var(--accent) 34%, transparent);
+    --secure: #30d158;
     --star: var(--accent);
     --divider: rgba(255, 255, 255, 0.12);
   }
@@ -152,9 +146,6 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(640px 180px at 12% -25%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 68%),
-      radial-gradient(560px 170px at 54% -32%, color-mix(in srgb, var(--accent-2) 28%, transparent), transparent 70%),
-      radial-gradient(580px 180px at 90% -20%, color-mix(in srgb, var(--glow) 30%, transparent), transparent 68%),
       var(--chrome-sheen);
     pointer-events: none;
     z-index: 0;
@@ -450,7 +441,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     flex-shrink: 0;
   }
   .tab-icon.internal {
-    background: linear-gradient(135deg, #007aff, #5856d6);
+    background: linear-gradient(135deg, #007aff, #0a84ff);
     color: #ffffff;
   }
   .tab-spinner {
@@ -522,7 +513,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .new-tab-btn:hover {
-    background: linear-gradient(135deg, var(--accent), #5856d6);
+    background: linear-gradient(135deg, var(--accent), #0a84ff);
     border-color: rgba(255, 255, 255, 0.48);
     color: #ffffff;
     box-shadow: 0 6px 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -703,7 +694,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
     right: 0;
     bottom: 0;
     height: 2.5px;
-    background: linear-gradient(90deg, #007aff, #5856d6, #38bdf8);
+    background: linear-gradient(90deg, #007aff, #38bdf8, #007aff);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease;
@@ -738,6 +729,10 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       <div class="glass-capsule">
         <button type="button" class="icon-btn" id="btn-home" title="Start Page">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-privacy-shield" title="Privacy Report" style="position:relative">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V5l-8-3z"/><path d="M12 2v20" opacity="0.5"/><path d="M12 2 4 5v6c0 5.25 3.4 9.74 8 11V2z" fill="currentColor" opacity="0.22"/></svg>
+          <span id="privacy-badge" style="display:none;position:absolute;top:1px;right:0;min-width:13px;height:13px;padding:0 3px;border-radius:999px;background:#248a3d;color:#fff;font-size:8.5px;font-weight:700;line-height:13px;text-align:center"></span>
         </button>
       </div>
 
@@ -917,6 +912,9 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
   btnForward.onclick = () => send({ type: "forward" });
   btnReload.onclick = () => send({ type: isLoading ? "stop" : "reload" });
   btnHome.onclick = () => send({ type: "home" });
+  const btnPrivacyShield = document.getElementById("btn-privacy-shield");
+  const privacyBadge = document.getElementById("privacy-badge");
+  btnPrivacyShield.onclick = () => send({ type: "navigate", url: "ferrum://privacy" });
   btnBookmark.onclick = () => send({ type: "toggle_bookmark" });
   document.getElementById("btn-open-bookmarks").onclick = () => send({ type: "navigate", url: "ferrum://bookmarks" });
   document.getElementById("btn-open-history").onclick = () => send({ type: "navigate", url: "ferrum://history" });
@@ -1064,8 +1062,20 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
 
   window.__updateToolbarState = (state) => {
     const root = document.documentElement;
-    currentTheme = state.theme || "system";
+    currentTheme = state.theme || "light";
     root.dataset.theme = currentTheme;
+    const siteBlocked = state.privacy_blocked_current || 0;
+    const totalBlocked = state.privacy_total_blocked || 0;
+    if (siteBlocked > 0) {
+      privacyBadge.style.display = "inline-block";
+      privacyBadge.textContent = siteBlocked > 99 ? "99+" : String(siteBlocked);
+      btnPrivacyShield.title = siteBlocked + " tracker(s) prevented on this site (" + totalBlocked + " total) — Click for Privacy Report";
+      btnPrivacyShield.style.color = "var(--secure)";
+    } else {
+      privacyBadge.style.display = "none";
+      btnPrivacyShield.title = "Privacy Report (" + totalBlocked + " trackers prevented)";
+      btnPrivacyShield.style.color = "";
+    }
     root.dataset.density = state.density || "comfortable";
     if (state.palette) {
       root.style.setProperty("--accent", state.palette.accent);
