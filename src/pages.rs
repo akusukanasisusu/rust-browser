@@ -3,61 +3,61 @@ const SHARED_CSS: &str = r##"
   :root {
     --font-stack: "SF Pro Display", "SF Pro Text", "SF Pro", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
     --accent: #007aff;
-    --accent-2: #5856d6;
-    --glow: #38bdf8;
+    --accent-2: #64748b;
+    --glow: #93c5fd;
     --glass-blur: 32px;
-    --glass-alpha: 0.44;
-    --bg: linear-gradient(145deg, #eaf2ff 0%, #f5eeff 38%, #fef0f6 70%, #e7f8ff 100%);
+    --glass-alpha: 0.72;
+    --bg: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
     --card: rgba(255, 255, 255, var(--glass-alpha));
-    --card-strong: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.24));
-    --surface: rgba(255, 255, 255, calc(var(--glass-alpha) + 0.06));
-    --hover: rgba(15, 23, 42, 0.06);
-    --border: rgba(255, 255, 255, 0.80);
-    --divider: rgba(15, 23, 42, 0.08);
-    --spec-top: rgba(255, 255, 255, 0.96);
-    --text: #11131a;
-    --muted: rgba(17, 19, 26, 0.56);
-    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --card-strong: rgba(255, 255, 255, 0.92);
+    --surface: rgba(255, 255, 255, 0.78);
+    --hover: rgba(0, 0, 0, 0.05);
+    --border: rgba(0, 0, 0, 0.08);
+    --divider: rgba(0, 0, 0, 0.08);
+    --spec-top: rgba(255, 255, 255, 0.98);
+    --text: #1d1d1f;
+    --muted: rgba(29, 29, 31, 0.56);
+    --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
     --danger: #ff3b30;
     --success: #248a3d;
-    --shadow: 0 14px 36px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.05);
-    --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.08), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
   }
   @media (prefers-color-scheme: dark) {
     :root[data-theme="system"], :root:not([data-theme]) {
-      --bg: linear-gradient(145deg, #0b1120 0%, #171532 42%, #20142e 74%, #0d1f2e 100%);
-      --card: rgba(28, 32, 48, var(--glass-alpha));
-      --card-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
-      --surface: rgba(255, 255, 255, 0.08);
+      --bg: linear-gradient(180deg, #1c1c1e 0%, #141416 100%);
+      --card: rgba(44, 44, 46, var(--glass-alpha));
+      --card-strong: rgba(58, 58, 60, 0.88);
+      --surface: rgba(255, 255, 255, 0.07);
       --hover: rgba(255, 255, 255, 0.10);
-      --border: rgba(255, 255, 255, 0.20);
+      --border: rgba(255, 255, 255, 0.14);
       --divider: rgba(255, 255, 255, 0.11);
-      --spec-top: rgba(255, 255, 255, 0.28);
-      --text: #f5f7fc;
-      --muted: rgba(245, 247, 252, 0.62);
+      --spec-top: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f7;
+      --muted: rgba(245, 245, 247, 0.60);
       --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
       --danger: #ff6961;
       --success: #30d158;
-      --shadow: 0 18px 44px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
-      --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.40), 0 2px 6px rgba(0, 0, 0, 0.24);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
     }
   }
   :root[data-theme="dark"] {
-    --bg: linear-gradient(145deg, #0b1120 0%, #171532 42%, #20142e 74%, #0d1f2e 100%);
-    --card: rgba(28, 32, 48, var(--glass-alpha));
-    --card-strong: rgba(44, 50, 74, calc(var(--glass-alpha) + 0.22));
-    --surface: rgba(255, 255, 255, 0.08);
+    --bg: linear-gradient(180deg, #1c1c1e 0%, #141416 100%);
+    --card: rgba(44, 44, 46, var(--glass-alpha));
+    --card-strong: rgba(58, 58, 60, 0.88);
+    --surface: rgba(255, 255, 255, 0.07);
     --hover: rgba(255, 255, 255, 0.10);
-    --border: rgba(255, 255, 255, 0.20);
+    --border: rgba(255, 255, 255, 0.14);
     --divider: rgba(255, 255, 255, 0.11);
-    --spec-top: rgba(255, 255, 255, 0.28);
-    --text: #f5f7fc;
-    --muted: rgba(245, 247, 252, 0.62);
+    --spec-top: rgba(255, 255, 255, 0.18);
+    --text: #f5f5f7;
+    --muted: rgba(245, 245, 247, 0.60);
     --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent);
     --danger: #ff6961;
     --success: #30d158;
-    --shadow: 0 18px 44px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
-    --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.11);
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.40), 0 2px 6px rgba(0, 0, 0, 0.24);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -79,10 +79,7 @@ const SHARED_CSS: &str = r##"
     content: "";
     position: fixed;
     inset: 0;
-    background:
-      radial-gradient(720px 460px at 14% 14%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 65%),
-      radial-gradient(620px 420px at 86% 20%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 66%),
-      radial-gradient(600px 400px at 54% 92%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 65%);
+    background: none;
     pointer-events: none;
     z-index: 0;
   }
@@ -102,8 +99,8 @@ const SHARED_CSS: &str = r##"
   .btn:hover { background: var(--card-strong); transform: translateY(-1px); }
   .btn:active { transform: scale(0.96); }
   .btn.primary {
-    background: linear-gradient(135deg, #007aff, #5856d6);
-    border-color: rgba(255, 255, 255, 0.35);
+    background: var(--accent);
+    border-color: rgba(255, 255, 255, 0.22);
     color: #fff;
   }
   .btn.danger { color: var(--danger); }
@@ -300,14 +297,80 @@ pub fn home_page_html() -> String {
     margin-bottom: 30px;
   }}
   .logo {{
-    font-size: 56px;
-    font-weight: 760;
-    letter-spacing: -0.045em;
-    background: linear-gradient(125deg, #007aff 0%, #5856d6 48%, #38bdf8 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--text);
     user-select: none;
+  }}
+  .reading-grid {{
+    width: 100%;
+    max-width: 820px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 30px;
+  }}
+  .rl-card {{
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    padding: 12px;
+    background: var(--card);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.2s ease;
+    text-align: left;
+  }}
+  .rl-card:hover {{ transform: translateY(-2px); background: var(--card-strong); }}
+  .rl-icon {{
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0;
+  }}
+  .rl-meta {{ min-width: 0; display: flex; flex-direction: column; gap: 2px; }}
+  .rl-title {{ font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  .rl-domain {{ font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  .privacy-card {{
+    width: 100%;
+    max-width: 820px;
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 18px;
+    padding: 20px;
+    background: var(--card);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+    margin-bottom: 18px;
+  }}
+  .priv-left {{ display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }}
+  .priv-left p {{ font-size: 13.5px; color: var(--text); line-height: 1.4; }}
+  .priv-more {{ background: none; border: none; color: var(--accent); font-size: 12.5px; font-weight: 500; cursor: pointer; padding: 0; text-align: left; }}
+  .priv-right {{ display: flex; flex-direction: column; gap: 8px; }}
+  .priv-sublabel {{ font-size: 11.5px; color: var(--muted); font-weight: 600; }}
+  .priv-stats {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }}
+  .priv-box {{
+    background: var(--card-strong);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }}
+  .priv-box.wide {{ grid-column: 1 / -1; }}
+  .priv-box span {{ display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }}
+  .priv-box strong {{ font-size: 19px; font-weight: 700; color: var(--text); }}
+  .priv-box.wide strong {{ font-size: 13px; font-weight: 600; line-height: 1.35; }}
+  .sugg-list {{ display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }}
+  .sugg-item {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; }}
+  @media (max-width: 720px) {{
+    .reading-grid {{ grid-template-columns: 1fr; }}
+    .privacy-card {{ grid-template-columns: 1fr; }}
   }}
   .subtitle {{
     font-size: 13.5px;
@@ -467,6 +530,7 @@ pub fn home_page_html() -> String {
 <body>
   <div class="top-links">
     <button type="button" onclick="nav('ferrum://bookmarks')">Bookmarks</button>
+    <button type="button" onclick="nav('ferrum://privacy')">Privacy</button>
     <button type="button" onclick="nav('ferrum://history')">History</button>
     <button type="button" onclick="nav('ferrum://downloads')">Downloads</button>
     <button type="button" onclick="nav('ferrum://settings')">Settings</button>
@@ -475,7 +539,7 @@ pub fn home_page_html() -> String {
   <div class="wrap">
     <div class="brand">
       <div class="logo">Ferrum</div>
-      <div class="subtitle">Liquid Glass &middot; Fast &amp; Lightweight</div>
+      <div class="subtitle">Private &middot; Fast &middot; Frosted Glass</div>
     </div>
 
     <form class="search-box" id="home-search">
@@ -485,6 +549,78 @@ pub fn home_page_html() -> String {
 
     <div class="section-label">Favorites</div>
     <div class="shortcuts" id="shortcuts"></div>
+
+    <div class="section-label">Reading List</div>
+    <div class="reading-grid" id="reading-list"></div>
+
+    <div class="section-label">Privacy Report</div>
+    <div class="privacy-card">
+      <div class="priv-left">
+        <div>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style="margin-bottom:8px">
+            <path d="M12 2 4 5v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V5l-8-3z" fill="#e5f7ea" stroke="#248a3d" stroke-width="1.6"/>
+            <path d="M12 2 4 5v6c0 5.25 3.4 9.74 8 11V2z" fill="#34c759"/>
+          </svg>
+          <p>Ferrum prevents trackers from profiling you.</p>
+        </div>
+        <button type="button" class="priv-more" onclick="nav('ferrum://privacy')">Show More</button>
+      </div>
+      <div class="priv-right">
+        <div class="priv-sublabel">Last 30 days</div>
+        <div class="priv-stats">
+          <div class="priv-box">
+            <span>Trackers prevented from profiling you</span>
+            <strong id="pr-total">0</strong>
+          </div>
+          <div class="priv-box">
+            <span>Websites that contacted trackers</span>
+            <strong id="pr-pct">0%</strong>
+          </div>
+          <div class="priv-box wide">
+            <span>Most contacted tracker</span>
+            <strong id="pr-top">No cross-site trackers detected yet.</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="welcome-overlay">
+    <div class="modal" style="width:460px">
+      <h2>Welcome to Ferrum</h2>
+      <p style="font-size:13px;color:var(--muted);line-height:1.45">Quickly customize your browser. These suggestions are only shown on your first launch.</p>
+      <label>Appearance
+        <select class="input" id="ob-theme">
+          <option value="light">White Glass (Default)</option>
+          <option value="dark">Dark Glass</option>
+          <option value="system">Match System</option>
+        </select>
+      </label>
+      <label>Search Engine
+        <select class="input" id="ob-engine">
+          <option value="duck_duck_go">DuckDuckGo</option>
+          <option value="google">Google</option>
+          <option value="brave">Brave Search</option>
+          <option value="startpage">Startpage</option>
+          <option value="ecosia">Ecosia</option>
+          <option value="bing">Bing</option>
+        </select>
+      </label>
+      <div style="display:flex;gap:14px;font-size:12.5px;color:var(--text)">
+        <label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
+          <input type="checkbox" id="ob-trackers" checked /> Block trackers
+        </label>
+        <label style="flex-direction:row;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
+          <input type="checkbox" id="ob-https" /> HTTPS-Only mode
+        </label>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:2px">Suggested Starter Sites</div>
+      <div class="sugg-list" id="ob-suggestions"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="ob-skip">Skip</button>
+        <button type="button" class="btn primary" id="ob-start">Get Started</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="modal">
@@ -549,9 +685,10 @@ pub fn home_page_html() -> String {
       topLinks.style.display = s.show_quick_links === false ? "none" : "inline-flex";
     }}
     const bgMap = {{
+      clean: "",
       aurora: "",
-      ocean: "linear-gradient(145deg, #0ea5e9 0%, #2563eb 50%, #1e1b4b 100%)",
-      sunset: "linear-gradient(145deg, #fb7185 0%, #f97316 50%, #7c3aed 100%)",
+      ocean: "linear-gradient(145deg, #0ea5e9 0%, #2563eb 55%, #0f172a 100%)",
+      sunset: "linear-gradient(145deg, #fb7185 0%, #f97316 60%, #7c2d12 100%)",
       forest: "linear-gradient(145deg, #10b981 0%, #0d9488 55%, #0f172a 100%)",
       graphite: "linear-gradient(145deg, #334155 0%, #1e293b 55%, #0f172a 100%)"
     }};
@@ -602,6 +739,81 @@ pub fn home_page_html() -> String {
     add.onclick = () => {{ modal.classList.add("open"); document.getElementById("sc-title").focus(); }};
     add.innerHTML = '<div class="tile-circle add">+</div><span class="tile-label">Add Favorite</span>';
     shortcutsEl.appendChild(add);
+
+    const rlEl = document.getElementById("reading-list");
+    rlEl.innerHTML = "";
+    const rlItems = (state.bookmarks || []).slice(0, 6);
+    if (!rlItems.length) {{
+      rlEl.innerHTML = '<div class="rl-card" onclick="nav(\'ferrum://bookmarks\')"><div class="rl-icon" style="background:#007aff">+</div><div class="rl-meta"><div class="rl-title">Your Reading List is empty</div><div class="rl-domain">Add bookmarks to see them here</div></div></div>';
+    }} else {{
+      rlItems.forEach((bm) => {{
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "rl-card";
+        card.onclick = () => nav(bm.url);
+        const icon = document.createElement("div");
+        icon.className = "rl-icon";
+        icon.style.background = colorFor(bm.title || bm.url);
+        icon.textContent = (bm.title || "W").trim().slice(0, 2).toUpperCase();
+        const meta = document.createElement("div");
+        meta.className = "rl-meta";
+        const t = document.createElement("div");
+        t.className = "rl-title";
+        t.textContent = bm.title;
+        const d = document.createElement("div");
+        d.className = "rl-domain";
+        d.textContent = bm.url.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+        meta.append(t, d);
+        card.append(icon, meta);
+        rlEl.appendChild(card);
+      }});
+    }}
+
+    const pr = state.privacy || {{}};
+    document.getElementById("pr-total").textContent = String(pr.total_blocked || 0);
+    document.getElementById("pr-pct").textContent = String(pr.sites_with_trackers_pct || 0) + "%";
+    document.getElementById("pr-top").textContent = pr.most_contacted_tracker
+      ? pr.most_contacted_tracker + " was prevented from profiling you across " + (pr.most_contacted_sites || 1) + " website(s)."
+      : "No cross-site trackers detected yet.";
+
+    const welcome = document.getElementById("welcome-overlay");
+    if (s.onboarding_completed === false && !welcome.dataset.dismissed) {{
+      const list = document.getElementById("ob-suggestions");
+      if (!list.dataset.filled) {{
+        const defaults = [
+          {{ title: "Wikipedia", url: "https://www.wikipedia.org" }},
+          {{ title: "GitHub", url: "https://github.com" }},
+          {{ title: "YouTube", url: "https://www.youtube.com" }},
+          {{ title: "MDN Web Docs", url: "https://developer.mozilla.org" }},
+          {{ title: "Hacker News", url: "https://news.ycombinator.com" }}
+        ];
+        defaults.forEach((item) => {{
+          const row = document.createElement("label");
+          row.className = "sugg-item";
+          row.style.flexDirection = "row";
+          row.innerHTML = '<span><strong>' + item.title + '</strong> <span style="color:var(--muted)">' + item.url.replace("https://", "") + '</span></span><input type="checkbox" checked data-title="' + item.title + '" data-url="' + item.url + '" />';
+          list.appendChild(row);
+        }});
+        list.dataset.filled = "1";
+      }}
+      welcome.classList.add("open");
+      document.getElementById("ob-skip").onclick = () => {{
+        welcome.dataset.dismissed = "1";
+        welcome.classList.remove("open");
+        send({{ type: "complete_onboarding", suggestions: [], theme: document.getElementById("ob-theme").value, search_engine: document.getElementById("ob-engine").value, block_trackers: document.getElementById("ob-trackers").checked, https_only: document.getElementById("ob-https").checked }});
+      }};
+      document.getElementById("ob-start").onclick = () => {{
+        const chosen = [];
+        list.querySelectorAll("input[type=checkbox]:checked").forEach((chk) => {{
+          chosen.push({{ title: chk.dataset.title, url: chk.dataset.url }});
+        }});
+        welcome.dataset.dismissed = "1";
+        welcome.classList.remove("open");
+        send({{ type: "complete_onboarding", suggestions: chosen, theme: document.getElementById("ob-theme").value, search_engine: document.getElementById("ob-engine").value, block_trackers: document.getElementById("ob-trackers").checked, https_only: document.getElementById("ob-https").checked }});
+      }};
+    }} else {{
+      welcome.classList.remove("open");
+    }}
   }};
 
   send({{ type: "page_ready" }});
@@ -1202,7 +1414,8 @@ pub fn settings_page_html() -> String {
         <div class="row">
           <div class="label"><strong>Background style</strong><span>Gradient preset or custom wallpaper image URL</span></div>
           <select id="start-bg">
-            <option value="aurora">Aurora (Adaptive)</option>
+            <option value="clean">White Glass (Default)</option>
+            <option value="aurora">Aurora</option>
             <option value="ocean">Ocean</option>
             <option value="sunset">Sunset</option>
             <option value="forest">Forest</option>
@@ -1217,6 +1430,32 @@ pub fn settings_page_html() -> String {
         <div class="row">
           <div class="label"><strong>Show quick links</strong><span>Show top-right shortcuts on Start Page</span></div>
           <input type="checkbox" id="show-quick-links" />
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Privacy &amp; Security</h2>
+      <div class="card">
+        <div class="row">
+          <div class="label"><strong>Prevent cross-site tracking</strong><span>Blocks known ad and analytics tracker domains</span></div>
+          <input type="checkbox" id="block-trackers" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Strip URL tracking parameters</strong><span>Removes utm_*, fbclid, gclid, and similar tags</span></div>
+          <input type="checkbox" id="strip-params" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>HTTPS-Only mode</strong><span>Automatically upgrades external HTTP links to HTTPS</span></div>
+          <input type="checkbox" id="https-only" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Do Not Track &amp; Global Privacy Control</strong><span>Signals websites not to sell or share your data</span></div>
+          <input type="checkbox" id="send-dnt" />
+        </div>
+        <div class="row">
+          <div class="label"><strong>Privacy Report</strong><span>Inspect blocked trackers and websites</span></div>
+          <button type="button" class="btn" id="open-privacy">Open Report</button>
         </div>
       </div>
     </section>
@@ -1280,6 +1519,11 @@ pub fn settings_page_html() -> String {
   const startBgSel = document.getElementById("start-bg");
   const customBgUrl = document.getElementById("custom-bg-url");
   const quickLinksChk = document.getElementById("show-quick-links");
+  const blockTrackersChk = document.getElementById("block-trackers");
+  const stripParamsChk = document.getElementById("strip-params");
+  const httpsOnlyChk = document.getElementById("https-only");
+  const sendDntChk = document.getElementById("send-dnt");
+  document.getElementById("open-privacy").onclick = () => send({{ type: "page_navigate", url: "ferrum://privacy" }});
   const zoomRange = document.getElementById("default-zoom");
   const zoomLabel = document.getElementById("zoom-label");
 
@@ -1302,12 +1546,16 @@ pub fn settings_page_html() -> String {
       font_family: fontSel.value,
       start_page_bg: startBgSel.value,
       custom_bg_url: customBgUrl.value.trim(),
-      show_quick_links: quickLinksChk.checked
+      show_quick_links: quickLinksChk.checked,
+      block_trackers: blockTrackersChk.checked,
+      strip_tracking_params: stripParamsChk.checked,
+      https_only: httpsOnlyChk.checked,
+      send_dnt: sendDntChk.checked
     }});
     window.__showToast("Settings saved", false);
   }};
 
-  [themeSel, engineSel, bmBarChk, homeUrl, adaptiveChk, accentInput, blurRange, opacityRange, fontSel, densitySel, startBgSel, customBgUrl, quickLinksChk, zoomRange].forEach((el) => {{
+  [themeSel, engineSel, bmBarChk, homeUrl, adaptiveChk, accentInput, blurRange, opacityRange, fontSel, densitySel, startBgSel, customBgUrl, quickLinksChk, zoomRange, blockTrackersChk, stripParamsChk, httpsOnlyChk, sendDntChk].forEach((el) => {{
     el.onchange = save;
   }});
   document.getElementById("sync-palette").onclick = () => send({{ type: "refresh_palette" }});
@@ -1348,21 +1596,25 @@ pub fn settings_page_html() -> String {
   window.__updatePageState = (state) => {{
     window.__applyVisualTheme(state);
     const s = state.settings || {{}};
-    themeSel.value = s.theme || "system";
+    themeSel.value = s.theme || "light";
     engineSel.value = s.search_engine || "duck_duck_go";
     bmBarChk.checked = !!s.show_bookmarks_bar;
-    adaptiveChk.checked = s.adaptive_theme !== false;
+    adaptiveChk.checked = !!s.adaptive_theme;
     accentInput.value = (s.accent_color || "#007aff");
     accentInput.disabled = adaptiveChk.checked;
     paletteSwatch.style.background = (state.palette && state.palette.accent) || "#007aff";
     blurRange.value = String(s.glass_blur || 32);
     blurLabel.textContent = blurRange.value + " px";
-    opacityRange.value = String(s.glass_opacity || 40);
+    opacityRange.value = String(s.glass_opacity || 72);
     opacityLabel.textContent = opacityRange.value + "%";
     fontSel.value = s.font_family || "sf_pro";
     densitySel.value = s.density || "comfortable";
-    startBgSel.value = s.start_page_bg || "aurora";
+    startBgSel.value = s.start_page_bg || "clean";
     quickLinksChk.checked = s.show_quick_links !== false;
+    blockTrackersChk.checked = s.block_trackers !== false;
+    stripParamsChk.checked = s.strip_tracking_params !== false;
+    httpsOnlyChk.checked = !!s.https_only;
+    sendDntChk.checked = s.send_dnt !== false;
     const zPct = Math.round((s.default_zoom || 1.0) * 100);
     zoomRange.value = String(zPct);
     zoomLabel.textContent = zPct + "%";
@@ -1372,6 +1624,150 @@ pub fn settings_page_html() -> String {
     if (document.activeElement !== customBgUrl) {{
       customBgUrl.value = s.custom_bg_url || "";
     }}
+  }};
+  send({{ type: "page_ready" }});
+</script>
+</body>
+</html>
+"##
+    )
+}
+
+/// Safari-inspired Privacy Report (`ferrum://privacy`).
+pub fn privacy_page_html() -> String {
+    format!(
+        r##"<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Privacy Report</title>
+<style>
+{SHARED_CSS}
+  .page {{ max-width: 820px; margin: 0 auto; padding: 34px 26px 60px; }}
+  .header {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }}
+  .header h1 {{ font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }}
+  .subtitle {{ color: var(--muted); font-size: 13.5px; margin-bottom: 20px; }}
+  .stats {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }}
+  .stat-card {{
+    background: var(--card);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+  }}
+  .stat-card.wide {{ grid-column: 1 / -1; }}
+  .stat-card span {{ display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }}
+  .stat-card strong {{ font-size: 28px; font-weight: 700; }}
+  .stat-card.wide strong {{ font-size: 15px; font-weight: 600; }}
+  .seg {{
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    margin-bottom: 14px;
+  }}
+  .seg button {{
+    border: none; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600; padding: 6px 18px;
+    border-radius: 999px; cursor: pointer;
+  }}
+  .seg button.active {{ background: var(--card-strong); color: var(--text); box-shadow: var(--shadow-sm); }}
+  .list-card {{
+    background: var(--card);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--spec-top);
+  }}
+  .item {{ padding: 12px 16px; border-bottom: 1px solid var(--divider); }}
+  .item:last-child {{ border-bottom: none; }}
+  .item-top {{ display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }}
+  .bar {{ height: 6px; border-radius: 999px; background: var(--hover); overflow: hidden; }}
+  .bar > div {{ height: 100%; background: #34c759; border-radius: 999px; }}
+  .empty {{ padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }}
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>Privacy Report</h1>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" onclick="send({{ type: 'page_navigate', url: 'about:home' }})">Done</button>
+        <button type="button" class="btn danger" id="clear-priv">Clear Report</button>
+      </div>
+    </div>
+    <p class="subtitle">Ferrum prevents cross-site trackers from following you across websites.</p>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span>Trackers prevented from profiling you</span>
+        <strong id="p-total">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Websites that contacted trackers</span>
+        <strong id="p-pct">0%</strong>
+      </div>
+      <div class="stat-card wide">
+        <span>Most contacted tracker</span>
+        <strong id="p-top">No cross-site trackers detected yet.</strong>
+      </div>
+    </div>
+
+    <div class="seg">
+      <button type="button" id="tab-sites" class="active">Websites</button>
+      <button type="button" id="tab-trackers">Trackers</button>
+    </div>
+
+    <div class="list-card" id="priv-list"></div>
+  </div>
+<script>
+{TOAST_SCRIPT}
+  const send = (p) => window.ipc.postMessage(JSON.stringify(p));
+  let mode = "sites";
+  let lastData = {{}};
+  const listEl = document.getElementById("priv-list");
+  const tabSites = document.getElementById("tab-sites");
+  const tabTrackers = document.getElementById("tab-trackers");
+
+  function render() {{
+    listEl.innerHTML = "";
+    const rows = mode === "sites" ? (lastData.top_websites || []) : (lastData.top_trackers || []);
+    if (!rows.length) {{
+      listEl.innerHTML = '<div class="empty">No blocked trackers recorded yet. Browse the web and Ferrum will report prevented trackers here.</div>';
+      return;
+    }}
+    const maxVal = Math.max(1, ...rows.map((r) => r.count || 0));
+    rows.forEach((r) => {{
+      const item = document.createElement("div");
+      item.className = "item";
+      const label = mode === "sites" ? r.host : r.tracker;
+      const pct = Math.max(4, Math.round(((r.count || 0) / maxVal) * 100));
+      item.innerHTML = '<div class="item-top"><span>' + label + '</span><span>' + r.count + '</span></div><div class="bar"><div style="width:' + pct + '%"></div></div>';
+      listEl.appendChild(item);
+    }});
+  }}
+
+  tabSites.onclick = () => {{ mode = "sites"; tabSites.classList.add("active"); tabTrackers.classList.remove("active"); render(); }};
+  tabTrackers.onclick = () => {{ mode = "trackers"; tabTrackers.classList.add("active"); tabSites.classList.remove("active"); render(); }};
+  document.getElementById("clear-priv").onclick = () => {{
+    send({{ type: "clear_privacy_data" }});
+    window.__showToast("Privacy Report cleared", false);
+  }};
+
+  window.__updatePageState = (state) => {{
+    window.__applyVisualTheme(state);
+    lastData = state.privacy || {{}};
+    document.getElementById("p-total").textContent = String(lastData.total_blocked || 0);
+    document.getElementById("p-pct").textContent = String(lastData.sites_with_trackers_pct || 0) + "%";
+    document.getElementById("p-top").textContent = lastData.most_contacted_tracker
+      ? lastData.most_contacted_tracker + " was prevented from profiling you across " + (lastData.most_contacted_sites || 1) + " website(s)."
+      : "No cross-site trackers detected yet.";
+    render();
   }};
   send({{ type: "page_ready" }});
 </script>
