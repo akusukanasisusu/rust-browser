@@ -90,6 +90,190 @@ impl Default for ThemeMode {
     }
 }
 
+/// Font preference selectable in Settings.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FontFamily {
+    SfPro,
+    Inter,
+    System,
+}
+
+impl Default for FontFamily {
+    fn default() -> Self {
+        Self::SfPro
+    }
+}
+
+impl FontFamily {
+    pub fn css_stack(self) -> &'static str {
+        match self {
+            Self::SfPro => "\"SF Pro Display\", \"SF Pro Text\", \"SF Pro\", -apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", system-ui, sans-serif",
+            Self::Inter => "\"Inter\", \"SF Pro Text\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif",
+            Self::System => "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, system-ui, sans-serif",
+        }
+    }
+}
+
+/// Toolbar layout density preference.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UiDensity {
+    Comfortable,
+    Compact,
+}
+
+impl Default for UiDensity {
+    fn default() -> Self {
+        Self::Comfortable
+    }
+}
+
+/// Start Page background style.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum WallpaperPreset {
+    Aurora,
+    Ocean,
+    Sunset,
+    Forest,
+    Graphite,
+    Custom,
+}
+
+impl Default for WallpaperPreset {
+    fn default() -> Self {
+        Self::Aurora
+    }
+}
+
+/// Extracted system wallpaper / OS theme palette.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SystemPalette {
+    pub accent: String,
+    pub accent_secondary: String,
+    pub glow: String,
+    pub source: String,
+}
+
+impl Default for SystemPalette {
+    fn default() -> Self {
+        Self {
+            accent: "#007aff".to_string(),
+            accent_secondary: "#5856d6".to_string(),
+            glow: "#38bdf8".to_string(),
+            source: "default".to_string(),
+        }
+    }
+}
+
+/// Converts a hex string like "#007aff" or "007aff" into (r, g, b).
+pub fn parse_hex_rgb(hex: &str) -> Option<(u8, u8, u8)> {
+    let s = hex.trim().trim_start_matches('#');
+    if s.len() != 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&s[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&s[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&s[4..6], 16).ok()?;
+    Some((r, g, b))
+}
+
+fn format_hex_rgb(r: u8, g: u8, b: u8) -> String {
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// Derives a harmonious secondary and glow color from a primary RGB accent.
+pub fn derive_palette(accent_hex: &str, source: &str) -> SystemPalette {
+    let Some((r, g, b)) = parse_hex_rgb(accent_hex) else {
+        return SystemPalette::default();
+    };
+    let shift = |x: u8, y: u8, z: u8| -> (u8, u8, u8) {
+        let nr = ((x as u16 * 65 + z as u16 * 35) / 100).min(255) as u8;
+        let ng = ((y as u16 * 70 + x as u16 * 20 + 25) / 100).min(255) as u8;
+        let nb = ((z as u16 * 72 + y as u16 * 28 + 30) / 100).min(255) as u8;
+        (nr, ng, nb)
+    };
+    let (sr, sg, sb) = shift(r, g, b);
+    let gr = ((r as u16 + 72).min(255)) as u8;
+    let gg = ((g as u16 + 108).min(255)) as u8;
+    let gb = ((b as u16 + 96).min(255)) as u8;
+
+    SystemPalette {
+        accent: format_hex_rgb(r, g, b),
+        accent_secondary: format_hex_rgb(sr, sg, sb),
+        glow: format_hex_rgb(gr, gg, gb),
+        source: source.to_string(),
+    }
+}
+
+/// Reads the Windows DWM accent/colorization color (derived from the desktop wallpaper
+/// when Windows auto-colorization is enabled). Falls back gracefully on other platforms.
+pub fn detect_system_palette() -> SystemPalette {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        use std::process::Command;
+
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let output = Command::new("reg")
+            .args([
+                "query",
+                r"HKCU\SOFTWARE\Microsoft\Windows\DWM",
+                "/v",
+                "AccentColor",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+
+        if let Ok(out) = output {
+            let text = String::from_utf8_lossy(&out.stdout);
+            if let Some(hex) = parse_reg_dword_abgr(&text) {
+                return derive_palette(&hex, "windows-wallpaper");
+            }
+        }
+
+        let fallback = Command::new("reg")
+            .args([
+                "query",
+                r"HKCU\SOFTWARE\Microsoft\Windows\DWM",
+                "/v",
+                "ColorizationColor",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+
+        if let Ok(out) = fallback {
+            let text = String::from_utf8_lossy(&out.stdout);
+            if let Some(hex) = parse_reg_dword_argb(&text) {
+                return derive_palette(&hex, "windows-theme");
+            }
+        }
+    }
+
+    SystemPalette::default()
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn parse_reg_dword_abgr(stdout: &str) -> Option<String> {
+    let token = stdout.split_whitespace().find(|t| t.starts_with("0x"))?;
+    let val = u32::from_str_radix(token.trim_start_matches("0x"), 16).ok()?;
+    let r = (val & 0xFF) as u8;
+    let g = ((val >> 8) & 0xFF) as u8;
+    let b = ((val >> 16) & 0xFF) as u8;
+    Some(format_hex_rgb(r, g, b))
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn parse_reg_dword_argb(stdout: &str) -> Option<String> {
+    let token = stdout.split_whitespace().find(|t| t.starts_with("0x"))?;
+    let val = u32::from_str_radix(token.trim_start_matches("0x"), 16).ok()?;
+    let r = ((val >> 16) & 0xFF) as u8;
+    let g = ((val >> 8) & 0xFF) as u8;
+    let b = (val & 0xFF) as u8;
+    Some(format_hex_rgb(r, g, b))
+}
+
 /// Persisted browser settings.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -99,6 +283,15 @@ pub struct BrowserSettings {
     pub show_bookmarks_bar: bool,
     pub home_url: String,
     pub default_zoom: f64,
+    pub adaptive_theme: bool,
+    pub accent_color: String,
+    pub glass_blur: u32,
+    pub glass_opacity: u32,
+    pub density: UiDensity,
+    pub font_family: FontFamily,
+    pub start_page_bg: WallpaperPreset,
+    pub custom_bg_url: String,
+    pub show_quick_links: bool,
 }
 
 impl Default for BrowserSettings {
@@ -109,7 +302,34 @@ impl Default for BrowserSettings {
             show_bookmarks_bar: true,
             home_url: HOME_URL.to_string(),
             default_zoom: 1.0,
+            adaptive_theme: true,
+            accent_color: "#007aff".to_string(),
+            glass_blur: 32,
+            glass_opacity: 40,
+            density: UiDensity::Comfortable,
+            font_family: FontFamily::SfPro,
+            start_page_bg: WallpaperPreset::Aurora,
+            custom_bg_url: String::new(),
+            show_quick_links: true,
         }
+    }
+}
+
+impl BrowserSettings {
+    pub fn effective_palette(&self, system_palette: &SystemPalette) -> SystemPalette {
+        if self.adaptive_theme {
+            system_palette.clone()
+        } else {
+            derive_palette(&self.accent_color, "custom")
+        }
+    }
+
+    pub fn clamped_blur(&self) -> u32 {
+        self.glass_blur.clamp(8, 56)
+    }
+
+    pub fn clamped_opacity(&self) -> u32 {
+        self.glass_opacity.clamp(16, 85)
     }
 }
 
@@ -852,6 +1072,11 @@ pub struct ToolbarState {
     pub show_bookmarks_bar: bool,
     pub menu_open: bool,
     pub theme: ThemeMode,
+    pub palette: SystemPalette,
+    pub glass_blur: u32,
+    pub glass_opacity: u32,
+    pub density: UiDensity,
+    pub font_stack: String,
     pub search_engine_name: String,
     pub zoom_percent: u32,
     pub can_reopen_tab: bool,
@@ -864,6 +1089,8 @@ pub struct ToolbarState {
 #[derive(Debug, Clone, Serialize)]
 pub struct InternalPageState {
     pub settings: BrowserSettings,
+    pub palette: SystemPalette,
+    pub font_stack: String,
     pub bookmarks: Vec<Bookmark>,
     pub folders: Vec<String>,
     pub shortcuts: Vec<Shortcut>,
@@ -997,5 +1224,23 @@ mod tests {
         shortcuts.add("Bookmarks", "chrome://bookmarks");
         let last = shortcuts.items.last().unwrap();
         assert_eq!(last.url, BOOKMARKS_URL);
+    }
+
+    #[test]
+    fn palette_parsing_and_derivation() {
+        let abgr = "    AccentColor    REG_DWORD    0xffd65658\n";
+        assert_eq!(parse_reg_dword_abgr(abgr).as_deref(), Some("#5856d6"));
+        let argb = "    ColorizationColor    REG_DWORD    0xc4007aff\n";
+        assert_eq!(parse_reg_dword_argb(argb).as_deref(), Some("#007aff"));
+
+        let pal = derive_palette("#007aff", "custom");
+        assert_eq!(pal.accent, "#007aff");
+        assert!(pal.accent_secondary.starts_with('#'));
+        assert_eq!(pal.source, "custom");
+
+        let mut settings = BrowserSettings::default();
+        settings.adaptive_theme = false;
+        settings.accent_color = "#ff2d55".to_string();
+        assert_eq!(settings.effective_palette(&SystemPalette::default()).accent, "#ff2d55");
     }
 }
