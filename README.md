@@ -1,49 +1,67 @@
+<div align="center">
+
+<img src="assets/app-icon.png" alt="Ferrum Browser logo" width="120" />
+
 # Ferrum Browser
 
-A lightweight desktop web browser built with **Rust**, [`tao`](https://crates.io/crates/tao) (windowing), and [`wry`](https://crates.io/crates/wry) (cross-platform OS WebView bindings).
+---
 
-## Download (Windows)
+A lightweight desktop web browser built with Rust, `tao`, and `wry`.<br />
+Frameless Liquid Glass UI on Windows, Linux, and macOS.<br />
+No Electron. No bundled engine. Native OS WebView.
 
-Grab the latest pre-built Windows executable directly from GitHub Releases:
+[Download (.exe)](https://github.com/akusukanasisusu/rust-browser/releases/latest) · [Features](#features) · [Internal Pages](#internal-pages) · [Build from Source](#build-from-source) · [Logo Concepts](assets/logos/README.md)
 
-- **[Download `ferrum-browser-windows-x86_64.exe`](https://github.com/akusukanasisusu/rust-browser/releases/latest)**
+</div>
 
-Requires Windows 10/11 (Microsoft Edge WebView2 Runtime is built in).
+Ferrum Browser renders modern websites directly through your OS WebView (WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux) using a frameless window with custom Liquid Glass controls and IPC-backed `ferrum://` internal pages. It keeps browsing history, bookmarks, shortcuts, downloads, and theme settings as plain JSON inside your local app data directory: see [Internal Pages](#internal-pages).
+
+> **Work in progress.** Expect rough edges and evolving features. Windows 10/11 includes the WebView2 Runtime out of the box; Linux builds use WebKitGTK 4.1.
 
 ## Features
 
-- **Real Web Rendering**: Uses the native OS WebView (WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux) to render modern HTML, CSS, and JavaScript.
-- **Multi-Tab Browsing**: Unlimited tabs sharing a single `WebContext`, with duplicate, reopen closed tab, close other tabs, and tab cycling.
-- **Liquid Glass Chrome**: Safari-inspired navigation bar (Back, Forward, Reload/Stop, Home, Omnibox, Bookmark star, toggleable Bookmarks bar, Quick-Tools menu, and loading indicator) with Light, Dark, and System themes communicating with Rust via IPC.
-- **Smart Omnibox**: Automatically detects URLs, `localhost` addresses, domain names, internal pages, and search queries with selectable search engines (DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia).
-- **Built-in Internal Pages**:
-  - `about:home` — Start page with search box and customizable quick-access shortcuts (`ferrum://newtab`, `chrome://newtab`, `about:newtab` aliases)
-  - `ferrum://bookmarks` — Bookmark manager with folders, editing, reordering, and import/export (`chrome://bookmarks` alias)
-  - `ferrum://history` — Persistent browsing history log with search and clear (`chrome://history` alias)
-  - `ferrum://downloads` — Downloads tracker (`chrome://downloads` alias)
-  - `ferrum://settings` — Theme, search engine, home page, bookmarks bar, and default zoom settings (`chrome://settings` alias)
-- **Persistence**: Bookmarks, shortcuts, history, downloads, and settings are saved as JSON in the browser data directory.
-- **Developer & Utility Controls**: Zoom in/out/reset, DevTools access, toast notifications, and Windows subsystem hiding of the console window in release builds.
+- **Frameless Liquid Glass Chrome** — Native OS title bar replaced with custom window controls (`—`, `□`, `×`), window drag region, and double-click maximize.
+- **Adaptive Appearance** — Windows wallpaper/accent color adaptation, Light/Dark/System themes, customizable glass blur & frost opacity, SF Pro / Inter / System font switcher, toolbar density, and default zoom (`50%–200%`).
+- **Multi-Tab Browsing** — Unlimited tabs sharing a single `WebContext`, with duplicate, reopen closed tab, close other tabs, and tab cycling.
+- **Smart Omnibox** — Detects URLs, `localhost`, domains, internal pages, and search queries across 6 engines (DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia).
+- **Persistent Data** — Bookmarks (with folders & import/export), shortcuts, history log, downloads tracker, and settings saved as JSON.
+- **Built-in Tools** — Zoom controls, DevTools access, toast notifications, and clean slim scrollbars.
+
+## Internal Pages
+
+| Page | Aliases | Purpose |
+|---|---|---|
+| `about:home` | `ferrum://newtab`, `chrome://newtab`, `about:newtab` | Start page with search box, quick links, and background presets |
+| `ferrum://bookmarks` | `chrome://bookmarks` | Bookmark manager with folders, reordering, and import/export |
+| `ferrum://history` | `chrome://history` | Searchable persistent browsing history |
+| `ferrum://downloads` | `chrome://downloads` | Downloads tracker |
+| `ferrum://settings` | `chrome://settings` | Theme, wallpaper sync, Liquid Glass sliders, font, search engine, and zoom |
 
 ## Project Structure
 
 ```text
 ├── .github/workflows/ci.yml   # Windows & Linux CI (test, release build, Windows .exe release)
-├── Cargo.toml                 # Dependencies (tao 0.38, wry 0.58, serde, serde_json)
+├── assets/
+│   ├── app-icon.ico           # Multi-resolution Windows executable icon (16/32/48/256)
+│   ├── app-icon.png           # 256×256 transparent squircle icon
+│   ├── app-icon.rgba          # 64×64 raw RGBA embedded for runtime window/taskbar icon
+│   └── logos/                 # All 4 generated logo concepts + gallery
+├── build.rs                   # Embeds app-icon.ico into the Windows executable via winres
+├── Cargo.toml                 # Dependencies (tao 0.38, wry 0.58, serde, serde_json, winres)
 └── src/
-    ├── browser.rs             # Core state, URL normalization, search engines, stores, persistence & unit tests
-    ├── main.rs                # tao event loop, multi-tab wry WebViews, IPC handlers & layout
-    ├── pages.rs               # Built-in about:home & ferrum:// internal pages (HTML/CSS/JS)
-    └── ui.rs                  # Liquid Glass toolbar chrome (HTML/CSS/JS)
+    ├── browser.rs             # Core state, URL normalization, themes, stores & unit tests
+    ├── main.rs                # tao event loop, frameless window, multi-tab WebViews & IPC
+    ├── pages.rs               # Built-in about:home & ferrum:// internal pages
+    └── ui.rs                  # Liquid Glass toolbar chrome & window controls
 ```
 
-## Getting Started
+## Build from Source
 
 ### Prerequisites
 
 Install Rust using [rustup](https://rustup.rs/):
 
-- **Windows**: Download and run `rustup-init.exe` from https://rustup.rs/ (Microsoft Edge WebView2 Runtime is built into Windows 10/11).
+- **Windows**: Windows 10/11 (WebView2 Runtime is built in).
 - **Linux (Ubuntu/Debian)**:
   ```bash
   sudo apt-get install -y --no-install-recommends \
