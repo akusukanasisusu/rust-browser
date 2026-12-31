@@ -218,12 +218,14 @@ fn load_target(webview: &WebView, url: &str) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn create_tab(
     id: u64,
     initial_url: &str,
     window: &Window,
     web_context: &mut WebContext,
     proxy: &EventLoopProxy<BrowserEvent>,
+    settings: &BrowserSettings,
     width: f64,
     height: f64,
     top_offset: f64,
@@ -235,13 +237,19 @@ fn create_tab(
     let dl_done_proxy = proxy.clone();
 
     let domains_json = serde_json::to_string(TRACKER_DOMAINS).unwrap_or_else(|_| "[]".to_string());
+    let block_trackers = settings.block_trackers;
+    let send_dnt = settings.send_dnt;
     let privacy_script = format!(
         r#"(() => {{
   try {{
     const p = location.protocol;
     if (p !== 'http:' && p !== 'https:') return;
-    Object.defineProperty(navigator, 'doNotTrack', {{ get: () => '1', configurable: true }});
-    Object.defineProperty(navigator, 'globalPrivacyControl', {{ get: () => true, configurable: true }});
+    const cfg = window.__ferrumPrivacyConfig || (window.__ferrumPrivacyConfig = {{
+      blockTrackers: {block_trackers},
+      sendDnt: {send_dnt}
+    }});
+    Object.defineProperty(navigator, 'doNotTrack', {{ get: () => cfg.sendDnt ? '1' : 'unspecified', configurable: true }});
+    Object.defineProperty(navigator, 'globalPrivacyControl', {{ get: () => !!cfg.sendDnt, configurable: true }});
     const trackers = {domains_json};
     const isTracker = (u) => {{
       try {{
@@ -256,6 +264,7 @@ fn create_tab(
     const origFetch = window.fetch;
     if (typeof origFetch === 'function') {{
       window.fetch = function(input, init) {{
+        if (!cfg.blockTrackers) return origFetch.call(this, input, init);
         const u = (typeof input === 'string') ? input : (input && input.url);
         const hit = isTracker(u);
         if (hit) {{ report(hit); return Promise.reject(new TypeError('Blocked by Ferrum Privacy')); }}
@@ -264,6 +273,8 @@ fn create_tab(
     }}
     const origOpen = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function(method, url) {{
+      this.__ferrumBlocked = false;
+      if (!cfg.blockTrackers) return origOpen.apply(this, arguments);
       const hit = isTracker(url);
       if (hit) {{ report(hit); this.__ferrumBlocked = true; return; }}
       return origOpen.apply(this, arguments);
@@ -321,10 +332,15 @@ fn create_tab(
         HISTORY_URL => builder.with_html(pages::history_page_html()),
         DOWNLOADS_URL => builder.with_html(pages::downloads_page_html()),
         SETTINGS_URL => builder.with_html(pages::settings_page_html()),
+        PRIVACY_URL => builder.with_html(pages::privacy_page_html()),
         other => builder.with_url(other),
     };
 
+    let initial_zoom = clamp_zoom(settings.default_zoom);
     let webview = builder.build_as_child(window)?;
+    if (initial_zoom - 1.0).abs() > f64::EPSILON {
+        let _ = webview.zoom(initial_zoom);
+    }
     let initial_title = internal_page_title(initial_url)
         .unwrap_or("New Tab")
         .to_string();
@@ -335,7 +351,7 @@ fn create_tab(
         title: initial_title,
         loading: !is_internal_url(initial_url),
         ignore_next_load_event: false,
-        zoom: 1.0,
+        zoom: initial_zoom,
         webview,
     })
 }
@@ -588,6 +604,7 @@ fn main() -> wry::Result<()> {
         &window,
         &mut web_context,
         &proxy,
+        &settings,
         initial_width,
         initial_height,
         initial_toolbar_height,
@@ -690,6 +707,15 @@ fn main() -> wry::Result<()> {
                         ToolbarCommand::ToggleBookmarksBar => {
                             settings.show_bookmarks_bar = !settings.show_bookmarks_bar;
                             save_json("settings.json", &settings);
+                            let privacy_sync = format!(
+                                "window.__ferrumPrivacyConfig = {{ blockTrackers: {}, sendDnt: {} }};",
+                                settings.block_trackers, settings.send_dnt
+                            );
+                            for tab in &tabs {
+                                if !is_internal_url(tab.history.current()) {
+                                    let _ = tab.webview.evaluate_script(&privacy_sync);
+                                }
+                            }
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             layout_views(&toolbar, &tabs, active_tab_id, top, w, h);
@@ -710,7 +736,7 @@ fn main() -> wry::Result<()> {
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             let new_id = next_tab_id;
-                            if let Ok(tab) = create_tab(new_id, HOME_URL, &window, &mut web_context, &proxy, w, h, top) {
+                            if let Ok(tab) = create_tab(new_id, HOME_URL, &window, &mut web_context, &proxy, &settings, w, h, top) {
                                 next_tab_id += 1;
                                 tabs.push(tab);
                                 active_tab_id = new_id;
@@ -727,7 +753,7 @@ fn main() -> wry::Result<()> {
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             let new_id = next_tab_id;
-                            if let Ok(tab) = create_tab(new_id, &url, &window, &mut web_context, &proxy, w, h, top) {
+                            if let Ok(tab) = create_tab(new_id, &url, &window, &mut web_context, &proxy, &settings, w, h, top) {
                                 next_tab_id += 1;
                                 tabs.push(tab);
                                 active_tab_id = new_id;
@@ -739,7 +765,7 @@ fn main() -> wry::Result<()> {
                                 let (w, h) = current_logical_size(&window);
                                 let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                                 let new_id = next_tab_id;
-                                if let Ok(tab) = create_tab(new_id, &url, &window, &mut web_context, &proxy, w, h, top) {
+                                if let Ok(tab) = create_tab(new_id, &url, &window, &mut web_context, &proxy, &settings, w, h, top) {
                                     next_tab_id += 1;
                                     tabs.push(tab);
                                     active_tab_id = new_id;
@@ -1068,6 +1094,15 @@ fn main() -> wry::Result<()> {
                                 settings.send_dnt = v;
                             }
                             save_json("settings.json", &settings);
+                            let privacy_sync = format!(
+                                "window.__ferrumPrivacyConfig = {{ blockTrackers: {}, sendDnt: {} }};",
+                                settings.block_trackers, settings.send_dnt
+                            );
+                            for tab in &tabs {
+                                if !is_internal_url(tab.history.current()) {
+                                    let _ = tab.webview.evaluate_script(&privacy_sync);
+                                }
+                            }
                             let (w, h) = current_logical_size(&window);
                             let top = toolbar_height(settings.show_bookmarks_bar, menu_open);
                             layout_views(&toolbar, &tabs, active_tab_id, top, w, h);

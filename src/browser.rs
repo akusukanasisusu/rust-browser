@@ -654,7 +654,7 @@ impl BookmarkStore {
 
     pub fn add(&mut self, title: &str, url: &str, folder: &str) -> Option<u64> {
         let clean_url = url.trim();
-        if clean_url.is_empty() || is_internal_url(clean_url) {
+        if clean_url.is_empty() || canonical_internal_url(clean_url).is_some() {
             return None;
         }
         let clean_url = if clean_url.starts_with("http://") || clean_url.starts_with("https://") {
@@ -1146,8 +1146,18 @@ pub const TRACKER_DOMAINS: &[&str] = &[
     "mixpanel.com",
     "amplitude.com",
     "clarity.ms",
-    "tiktok.com/i18n",
+    "analytics.tiktok.com",
+    "ads.tiktok.com",
 ];
+
+/// Returns true if the string looks like a safe, bare ASCII hostname.
+fn is_valid_hostname(host: &str) -> bool {
+    !host.is_empty()
+        && host.len() <= 253
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+}
 
 /// Extracts the bare lowercase host from an http(s) URL.
 pub fn extract_host(url: &str) -> String {
@@ -1290,7 +1300,7 @@ impl PrivacyStore {
         }
         let site = extract_host(site_url);
         let tracker = extract_host(tracker_host);
-        if site.is_empty() || tracker.is_empty() {
+        if !is_valid_hostname(&site) || !is_valid_hostname(&tracker) {
             return;
         }
         self.total_blocked += 1;
@@ -1558,6 +1568,7 @@ mod tests {
         privacy.record_visit("https://news.example/");
         privacy.record_tracker("https://news.example/", "https://doubleclick.net/ad.js");
         privacy.record_tracker("https://news.example/", "https://www.google-analytics.com/g");
+        privacy.record_tracker("https://news.example/", "<img src=x onerror=alert(1)>");
         let summary = privacy.summary("https://news.example/");
         assert_eq!(summary.total_blocked, 2);
         assert_eq!(summary.sites_with_trackers_pct, 100);

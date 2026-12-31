@@ -24,18 +24,20 @@ Ferrum Browser renders modern websites directly through your OS WebView (WebView
 - **Adaptive Appearance** — Windows wallpaper/accent color adaptation, Light/Dark/System themes, customizable glass blur & frost opacity, SF Pro / Inter / System font switcher, toolbar density, and default zoom (`50%–200%`).
 - **Multi-Tab Browsing** — Unlimited tabs sharing a single `WebContext`, with duplicate, reopen closed tab, close other tabs, and tab cycling.
 - **Smart Omnibox** — Detects URLs, `localhost`, domains, internal pages, and search queries across 6 engines (DuckDuckGo, Google, Bing, Brave, Startpage, Ecosia).
-- **Persistent Data** — Bookmarks (with folders & import/export), shortcuts, history log, downloads tracker, and settings saved as JSON.
-- **Built-in Tools** — Zoom controls, DevTools access, toast notifications, and clean slim scrollbars.
+- **Persistent Data** — Bookmarks (with folders & import/export), Reading List, shortcuts, history log, downloads tracker, privacy telemetry, and settings saved as JSON.
+- **Privacy Suite** — Built-in cross-site tracker blocking, URL tracking parameter stripping (`utm_*`, `fbclid`, `gclid`, etc.), optional HTTPS-Only mode, Do Not Track / Global Privacy Control signals, and a live Privacy Report.
+- **Built-in Tools** — First-run welcome setup, zoom controls, DevTools access, toast notifications, and clean slim scrollbars.
 
 ## Internal Pages
 
 | Page | Aliases | Purpose |
 |---|---|---|
-| `about:home` | `ferrum://newtab`, `chrome://newtab`, `about:newtab` | Start page with search box, quick links, and background presets |
+| `about:home` | `ferrum://newtab`, `chrome://newtab`, `about:newtab` | Start page with search box, favorites, Reading List, Privacy Report card, and first-run welcome |
 | `ferrum://bookmarks` | `chrome://bookmarks` | Bookmark manager with folders, reordering, and import/export |
 | `ferrum://history` | `chrome://history` | Searchable persistent browsing history |
 | `ferrum://downloads` | `chrome://downloads` | Downloads tracker |
-| `ferrum://settings` | `chrome://settings` | Theme, wallpaper sync, Liquid Glass sliders, font, search engine, and zoom |
+| `ferrum://privacy` | `chrome://privacy` | Privacy Report showing prevented trackers and websites |
+| `ferrum://settings` | `chrome://settings` | Theme, wallpaper sync, Liquid Glass sliders, privacy toggles, font, search engine, and zoom |
 
 ## Project Structure
 

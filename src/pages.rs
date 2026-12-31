@@ -425,6 +425,7 @@ pub fn home_page_html() -> String {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 14px;
+    margin-bottom: 30px;
   }}
   .tile {{
     position: relative;
@@ -1383,7 +1384,7 @@ pub fn settings_page_html() -> String {
           <input type="range" id="glass-blur" min="8" max="56" step="2" style="width:180px;" />
         </div>
         <div class="row">
-          <div class="label"><strong>Glass frost opacity</strong><span id="opacity-label">40%</span></div>
+          <div class="label"><strong>Glass frost opacity</strong><span id="opacity-label">72%</span></div>
           <input type="range" id="glass-opacity" min="16" max="85" step="1" style="width:180px;" />
         </div>
         <div class="row">
@@ -1745,9 +1746,21 @@ pub fn privacy_page_html() -> String {
     rows.forEach((r) => {{
       const item = document.createElement("div");
       item.className = "item";
-      const label = mode === "sites" ? r.host : r.tracker;
+      const label = mode === "sites" ? (r.host || "") : (r.tracker || "");
       const pct = Math.max(4, Math.round(((r.count || 0) / maxVal) * 100));
-      item.innerHTML = '<div class="item-top"><span>' + label + '</span><span>' + r.count + '</span></div><div class="bar"><div style="width:' + pct + '%"></div></div>';
+      const top = document.createElement("div");
+      top.className = "item-top";
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = String(label);
+      const countSpan = document.createElement("span");
+      countSpan.textContent = String(r.count || 0);
+      top.append(nameSpan, countSpan);
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const fill = document.createElement("div");
+      fill.style.width = pct + "%";
+      bar.appendChild(fill);
+      item.append(top, bar);
       listEl.appendChild(item);
     }});
   }}
