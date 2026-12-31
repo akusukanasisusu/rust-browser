@@ -805,7 +805,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
       <button type="button" class="menu-btn" id="btn-devtools">Web Inspector</button>
     </div>
 
-    <div class="bookmarks-bar open" id="bookmarks-bar"></div>
+    <div class="bookmarks-bar" id="bookmarks-bar"></div>
     <div class="progress" id="progress"></div>
   </div>
 
@@ -838,7 +838,7 @@ pub const TOOLBAR_HTML: &str = r##"<!DOCTYPE html>
 
   let isLoading = false;
   let lastActiveTabId = null;
-  let currentTheme = "system";
+  let currentTheme = "light";
 
   const CHIP_COLORS = [
     "linear-gradient(135deg,#007aff,#5ac8fa)",
